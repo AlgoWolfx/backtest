@@ -1,6 +1,8 @@
 // Grafik görünümü (TradingView'deki "Grafik ayarları" gibi): renkler, mum türü, ölçek, çizgiler ve durum çubuğu.
 // Tarayıcıda saklanır ve tüm oturumlarda geçerlidir.
 
+import { getTemplate, putTemplate } from './templateStore';
+
 export type ChartType = 'candles' | 'hollow' | 'bars' | 'line' | 'area';
 export type PriceMode = 'normal' | 'log' | 'percent' | 'indexed';
 export type CrosshairStyle = 'solid' | 'dashed' | 'dotted';
@@ -177,7 +179,7 @@ export const BUILTIN_CHART_TEMPLATES: ChartTemplate[] = [
 
 export function loadChartTemplates(): ChartTemplate[] {
   try {
-    const v = JSON.parse(localStorage.getItem(TPL_KEY) ?? '[]');
+    const v = JSON.parse(getTemplate(TPL_KEY) ?? '[]');
     return Array.isArray(v) ? v.filter((t) => t && typeof t.name === 'string' && t.theme && typeof t.theme === 'object') : [];
   } catch {
     return [];
@@ -186,7 +188,7 @@ export function loadChartTemplates(): ChartTemplate[] {
 
 function writeChartTemplates(list: ChartTemplate[]) {
   try {
-    localStorage.setItem(TPL_KEY, JSON.stringify(list));
+    putTemplate(TPL_KEY, JSON.stringify(list));
   } catch {
     /* kaydedilemedi */
   }

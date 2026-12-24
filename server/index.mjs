@@ -29,7 +29,9 @@ fs.mkdirSync(SESSIONS_DIR, { recursive: true });
 const accounts = process.env.BACKTEST_ACCOUNTS === '1' ? openAccounts(path.join(DATA_DIR, 'accounts.db')) : null;
 const USERS_DIR = path.join(DATA_DIR, 'users');
 /** Hesap modunda kullanıcı başına sınırlar (yerelde sınır yok). */
-const QUOTA = { sessions: 200, bytes: 200e6, sessionBody: 5e6, shotBody: 3e6 };
+const QUOTA = { sessions: 200, bytes: 200e6, sessionBody: 5e6, shotBody: 3e6, templateBody: 200_000 };
+/** Kişisel şablon anahtarları: çizim türleri (tarayıcıdaki adlarla aynı) ve grafik şablonları. */
+const TEMPLATE_KEY = /^backtest\.(drawTemplates?\.(trend|hline|vline|text|rect|fib|long|short)|chartTemplates)$/;
 const limits = {
   login: limiter(10, 15 * 60_000), // e-posta + IP başına
   loginIp: limiter(50, 15 * 60_000),
@@ -197,6 +199,23 @@ async function handleAccount(req, res, action, user) {
   return sendJson(res, 404, { error: 'Bulunamadı' });
 }
 
+/** /api/templates: hesaptaki kişisel şablonlar (yerelde yok, tarayıcıda durur). */
+async function handleTemplates(req, res, key, user) {
+  if (!key && req.method === 'GET') return sendJson(res, 200, accounts.templates(user.id));
+  if (!TEMPLATE_KEY.test(key ?? '')) return sendJson(res, 400, { error: 'Geçersiz şablon' });
+  if (req.method === 'PUT') {
+    const body = await readBody(req, QUOTA.templateBody);
+    parseJson(body);
+    accounts.putTemplate(user.id, key, body);
+    return sendJson(res, 200, { ok: true });
+  }
+  if (req.method === 'DELETE') {
+    accounts.deleteTemplate(user.id, key);
+    return sendJson(res, 200, { ok: true });
+  }
+  return sendJson(res, 405, { error: 'Desteklenmiyor' });
+}
+
 async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   let sessionsDir = SESSIONS_DIR;
@@ -208,6 +227,7 @@ async function handleApi(req, res, url) {
     if (req.method !== 'GET' && site && site !== 'same-origin') return sendJson(res, 403, { error: 'İzin yok' });
     if (parts[1] === 'auth') return handleAccount(req, res, parts[2], user);
     if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
+    if (parts[1] === 'templates') return handleTemplates(req, res, parts[2], user);
     sessionsDir = path.join(USERS_DIR, user.id);
     fs.mkdirSync(sessionsDir, { recursive: true });
   }

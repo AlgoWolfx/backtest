@@ -125,6 +125,23 @@ describe('hesap modu', () => {
     expect((await s.call('GET', '/api/sessions', { cookie: veli })).status).toBe(401);
   });
 
+  it('kişisel şablonlar hesaba kaydedilir, başka hesaba karışmaz, hesapla birlikte silinir', async () => {
+    const url = '/api/templates/backtest.drawTemplates.rect';
+    const veli2 = (await s.call('POST', '/api/auth/register', { body: { email: 'veli2@ornek.com', password: 'parola-veli' } })).cookie;
+    expect((await s.call('GET', '/api/templates')).status).toBe(401);
+    expect((await s.call('PUT', url, { cookie: ali, body: [{ name: 'Kutum' }] })).status).toBe(200);
+    await s.call('PUT', url, { cookie: ali, body: [{ name: 'Kutum 2' }] });
+    await s.call('PUT', url, { cookie: veli2, body: [{ name: 'Veli' }] });
+    const list = async (cookie) => (await s.call('GET', '/api/templates', { cookie })).json;
+    expect(await list(ali)).toEqual({ 'backtest.drawTemplates.rect': '[{"name":"Kutum 2"}]' });
+    expect((await s.call('PUT', '/api/templates/baska', { cookie: ali, body: [] })).status).toBe(400);
+    expect((await s.call('PUT', url, { cookie: ali, body: 'bozuk{' })).status).toBe(400);
+    expect((await s.call('PUT', url, { cookie: ali, body: ['a'.repeat(200_001)] })).status).toBe(413);
+    await s.call('DELETE', url, { cookie: ali });
+    expect([await list(ali), Object.keys(await list(veli2))]).toEqual([{}, ['backtest.drawTemplates.rect']]);
+    expect((await s.call('POST', '/api/auth/delete', { cookie: veli2, body: { password: 'parola-veli' } })).status).toBe(200);
+  });
+
   it('büyük gövde reddedilir', async () => {
     expect((await s.call('PUT', '/api/sessions/buyuk', { cookie: ali, body: session('buyuk', { x: 'a'.repeat(5_100_000) }) })).status).toBe(413);
   });

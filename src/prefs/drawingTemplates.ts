@@ -1,8 +1,9 @@
 // TradingView "Şablon" menüsünün karşılığı: her çizim türü için stilleri varsayılan olarak kaydetme / uygulama.
-// Yalnızca stil alanları saklanır (koordinatlar, metin ve görünürlük şablona girmez); tarayıcıda saklanır.
+// Yalnızca stil alanları saklanır (koordinatlar, metin ve görünürlük şablona girmez).
 
 import { hexToRgba } from '../chart/drawUtil';
 import type { Drawing, FibLevel, Rect } from '../core/types';
+import { getTemplate, putTemplate } from './templateStore';
 
 type TemplateType = 'rect' | 'trend' | 'hline' | 'vline' | 'text' | 'fib' | 'long' | 'short';
 
@@ -68,7 +69,7 @@ export function factoryReset(type: TemplateType, fibLevels: FibLevel[]): Record<
 
 export function loadTemplate(type: TemplateType): DrawingTemplate {
   try {
-    const raw = localStorage.getItem(keyOf(type));
+    const raw = getTemplate(keyOf(type));
     if (raw) {
       const o = JSON.parse(raw) as Record<string, unknown>;
       const out: DrawingTemplate = {};
@@ -83,7 +84,7 @@ export function loadTemplate(type: TemplateType): DrawingTemplate {
 
 export function saveTemplate(type: TemplateType, t: DrawingTemplate) {
   try {
-    localStorage.setItem(keyOf(type), JSON.stringify(t));
+    putTemplate(keyOf(type), JSON.stringify(t));
   } catch {
     /* kaydedilemedi */
   }
@@ -91,7 +92,7 @@ export function saveTemplate(type: TemplateType, t: DrawingTemplate) {
 
 export function clearTemplate(type: TemplateType) {
   try {
-    localStorage.removeItem(keyOf(type));
+    putTemplate(keyOf(type), null);
   } catch {
     /* yok */
   }
@@ -105,7 +106,7 @@ export const saveRectTemplate = (t: RectTemplate) => saveTemplate('rect', t as D
 export const clearRectTemplate = () => clearTemplate('rect');
 
 // ---- Adlı şablonlar (TradingView "Şablonu farklı kaydet…"): stil + etiket metni, tür başına birden çok.
-// Liste hazır ICT / SMC şablonlarıyla başlar, sonra tamamen kullanıcınındır (değiştir / üzerine yaz / sil); tarayıcıda saklanır.
+// Liste hazır ICT / SMC şablonlarıyla başlar, sonra tamamen kullanıcınındır (değiştir / üzerine yaz / sil); templateStore'da saklanır.
 
 export interface NamedTemplate {
   name: string;
@@ -259,7 +260,7 @@ function migrateNames(list: NamedTemplate[]): NamedTemplate[] {
 export function loadNamed(type: TemplateType): NamedTemplate[] {
   const builtins = () => structuredClone(BUILTIN_TEMPLATES[type] ?? []);
   try {
-    const raw = localStorage.getItem(namedKey(type));
+    const raw = getTemplate(namedKey(type));
     if (raw == null) return builtins();
     const v = JSON.parse(raw);
     return Array.isArray(v) ? migrateNames(v.filter((t) => t && typeof t.name === 'string' && t.style && typeof t.style === 'object')) : builtins();
@@ -270,7 +271,7 @@ export function loadNamed(type: TemplateType): NamedTemplate[] {
 
 function writeNamed(type: TemplateType, list: NamedTemplate[]) {
   try {
-    localStorage.setItem(namedKey(type), JSON.stringify(list));
+    putTemplate(namedKey(type), JSON.stringify(list));
   } catch {
     /* kaydedilemedi */
   }

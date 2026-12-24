@@ -9,6 +9,7 @@ import { isLayoutId } from '../core/layouts';
 import { DEFAULT_FIB, type Session } from '../core/types';
 import type { TF } from '../core/timeframes';
 import { fmtNyShort } from '../lib/format';
+import { loadAccountTemplates } from '../prefs/templateStore';
 import { useStore, get, set, toast } from './state';
 import { stopPlay } from './replay';
 import { history } from './drawings';
@@ -17,7 +18,7 @@ export async function init() {
   try {
     const me = await fetch('/api/me').then((r) => r.json());
     if (me.accounts && !me.user) return location.replace('/giris');
-    const [symbols, sessions] = await Promise.all([fetch('/api/symbols').then((r) => r.json()), fetch('/api/sessions').then((r) => r.json())]);
+    const [symbols, sessions] = await Promise.all([fetch('/api/symbols').then((r) => r.json()), fetch('/api/sessions').then((r) => r.json()), me.user && loadAccountTemplates(() => toast('Şablon hesabına kaydedilemedi. Bağlantını kontrol edip yeniden kaydet.', 'error'))]);
     set({ symbols, sessions, user: me.user });
   } catch (err) {
     set({ error: `Sunucuya bağlanılamadı: ${(err as Error).message}` });
