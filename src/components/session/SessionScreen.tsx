@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useStore } from '../../store';
+import { useStore, type SessionSummary } from '../../store';
 import { DATA_SOURCES } from '../../core/data';
 import type { AccountRules } from '../../core/account';
 import { fmtMoney, fmtNy, fmtR } from '../../lib/format';
 import { LastSession } from './LastSession';
 import { NewSession } from './NewSession';
-import { SessionTable, signCls, summaryStats } from './SessionTable';
-import type { PerfStats } from '../../core/stats';
+import { SessionTable, signCls } from './SessionTable';
 import { Icons } from '../common/icons';
 
 /** Kuralları sade bir cümleyle özetler. */
@@ -28,8 +27,7 @@ export function SessionScreen() {
   const [mode, setMode] = useState<'last' | 'new'>('last');
   const setup = mode === 'new' || !sessions.length;
 
-  const rows = sessions.map((s) => ({ s, st: summaryStats(s) }));
-  const totals = overall(rows.map((r) => r.st));
+  const totals = overall(sessions);
 
   return (
     <div className="sessions-screen">
@@ -85,7 +83,7 @@ export function SessionScreen() {
                 )}
               </p>
             </header>
-            <SessionTable rows={rows} />
+            <SessionTable rows={sessions} />
           </section>
         )}
 
@@ -160,12 +158,12 @@ function years(symbols: ReturnType<typeof useStore.getState>['symbols']): string
 }
 
 /** Tüm oturumların toplamı (kapanmış işlemler). */
-function overall(all: PerfStats[]) {
+function overall(all: SessionSummary[]) {
   let trades = 0;
   let wins = 0;
   let net = 0;
   let r = 0;
-  for (const st of all) {
+  for (const { stats: st } of all) {
     trades += st.trades;
     wins += st.wins;
     net += st.net;

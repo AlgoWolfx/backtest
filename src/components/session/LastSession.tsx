@@ -4,13 +4,12 @@ import { toNyLocal } from '../../../shared/nytime.js';
 import { fmtDay, fmtMoney, fmtNy, fmtR } from '../../lib/format';
 import { drawMiniChart } from '../../lib/miniChart';
 import { openSession, type SessionSummary } from '../../store';
-import { Account, signCls, Sparkline, summaryStats } from './SessionTable';
+import { Account, signCls, Sparkline } from './SessionTable';
 
 /** Son oturum: solda kaldığı mumdaki grafik, sağda gidişatı ve son işlemleri. */
 export function LastSession({ s }: { s: SessionSummary }) {
-  const st = summaryStats(s);
+  const st = s.stats;
   const p = s.preview;
-  const trades = [...(s.closedTrades ?? [])].sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0)).slice(0, 5);
   return (
     <div className="desk">
       <section className="last" aria-label="Son oturum">
@@ -28,7 +27,7 @@ export function LastSession({ s }: { s: SessionSummary }) {
             </div>
           </dl>
         </header>
-        {p ? <Chart preview={p} symbol={s.symbol} /> : <Sparkline initial={s.initialBalance} stats={st} />}
+        {p ? <Chart preview={p} symbol={s.symbol} /> : <Sparkline s={s} />}
       </section>
 
       <section className="ticket" aria-label="Son oturumun gidişatı">
@@ -60,16 +59,16 @@ export function LastSession({ s }: { s: SessionSummary }) {
                   <dd>%{st.maxDrawdownPct.toFixed(2)}</dd>
                 </div>
               </dl>
-              {p && st.trades > 1 && <Sparkline initial={s.initialBalance} stats={st} />}
+              {p && st.trades > 1 && <Sparkline s={s} />}
               <div className="last-trades">
                 <h3>Son işlemler</h3>
                 <ul>
-                  {trades.map((t) => (
+                  {s.lastTrades.map((t) => (
                     <li key={t.id}>
                       <span className={`side ${t.side}`}>{t.side === 'long' ? 'Long' : 'Short'}</span>
                       <span>{t.closedAt ? fmtDay(Math.floor(toNyLocal(t.closedAt) / 86400), false) : ''}</span>
                       <span className={signCls(t.r ?? 0)}>{fmtR(t.r)}</span>
-                      <b className={signCls(t.pnl ?? 0)}>{fmtMoney(t.pnl ?? 0, true)}</b>
+                      <b className={signCls(t.pnl)}>{fmtMoney(t.pnl, true)}</b>
                     </li>
                   ))}
                 </ul>

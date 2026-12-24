@@ -24,9 +24,10 @@ export interface SessionSummary {
   updatedAt: number;
   initialBalance: number;
   balance: number;
-  trades: number;
-  /** Kapanmış işlemler: giriş ekranında oturum istatistikleri (computeStats) için */
-  closedTrades?: Trade[];
+  /** Kapanmış işlemlerin istatistikleri, bakiye eğrisi ve son 5 işlem (bkz. shared/sessionSummary.js) */
+  stats: { trades: number; wins: number; winRate: number; net: number; totalR: number; profitFactor: number | null; maxDrawdownPct: number };
+  curve: number[];
+  lastTrades: { id: string; side: 'long' | 'short'; closedAt: number; pnl: number; r: number | null }[];
   accountStatus: 'active' | 'failed' | 'passed' | null;
   accountType: 'personal' | 'prop' | null;
   /** Fon hesabının kâr hedefi (%); yoksa null */

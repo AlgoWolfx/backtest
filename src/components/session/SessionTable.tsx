@@ -1,17 +1,13 @@
 import { useState } from 'react';
-import { computeStats, type PerfStats } from '../../core/stats';
 import { fmtMoney, fmtNy, fmtR } from '../../lib/format';
 import { deleteSession, openSession, type SessionSummary } from '../../store';
 import { Icons } from '../common/icons';
 
 export const signCls = (v: number) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 
-export const summaryStats = (s: SessionSummary): PerfStats => computeStats(s.closedTrades ?? [], s.initialBalance);
-
 /** Bakiye eğrisi (işlem başına); en az 2 işlemde çizilir. */
-export function Sparkline({ initial, stats }: { initial: number; stats: PerfStats }) {
-  const ys = [initial, ...stats.equity.map((e) => e.balance)];
-  if (ys.length < 3) return <span className="spark-empty">{stats.trades ? '1 işlem' : 'Henüz işlem yok'}</span>;
+export function Sparkline({ s: { initialBalance: initial, curve: ys } }: { s: SessionSummary }) {
+  if (ys.length < 3) return <span className="spark-empty">{ys.length > 1 ? '1 işlem' : 'Henüz işlem yok'}</span>;
   const W = 280;
   const H = 56;
   const lo = Math.min(...ys);
@@ -26,24 +22,20 @@ export function Sparkline({ initial, stats }: { initial: number; stats: PerfStat
   );
 }
 
-interface Row {
-  s: SessionSummary;
-  st: PerfStats;
-}
-const COLUMNS: { id: string; label: string; value?: (r: Row) => number | string }[] = [
-  { id: 'name', label: 'Oturum', value: (r) => r.s.name },
-  { id: 'symbol', label: 'Parite', value: (r) => r.s.symbol },
-  { id: 'time', label: 'Replay zamanı', value: (r) => r.s.replayTime },
+const COLUMNS: { id: string; label: string; value?: (s: SessionSummary) => number | string }[] = [
+  { id: 'name', label: 'Oturum', value: (s) => s.name },
+  { id: 'symbol', label: 'Parite', value: (s) => s.symbol },
+  { id: 'time', label: 'Replay zamanı', value: (s) => s.replayTime },
   { id: 'curve', label: 'Bakiye eğrisi' },
-  { id: 'net', label: 'Net K/Z', value: (r) => r.st.net },
-  { id: 'r', label: 'R', value: (r) => r.st.totalR },
-  { id: 'win', label: 'Kazanma', value: (r) => (r.st.trades ? r.st.winRate : -1) },
-  { id: 'dd', label: 'Maks. düşüş', value: (r) => r.st.maxDrawdownPct },
+  { id: 'net', label: 'Net K/Z', value: (s) => s.stats.net },
+  { id: 'r', label: 'R', value: (s) => s.stats.totalR },
+  { id: 'win', label: 'Kazanma', value: (s) => (s.stats.trades ? s.stats.winRate : -1) },
+  { id: 'dd', label: 'Maks. düşüş', value: (s) => s.stats.maxDrawdownPct },
   { id: 'account', label: 'Hesap' },
 ];
 
 /** Oturumlar, izleme listesi gibi; ilk sıra son kaydedilendir, başlığa tıklayınca sıralanır. */
-export function SessionTable({ rows }: { rows: Row[] }) {
+export function SessionTable({ rows }: { rows: SessionSummary[] }) {
   const [sort, setSort] = useState<{ id: string; dir: 1 | -1 } | null>(null);
   const value = COLUMNS.find((c) => c.id === sort?.id)?.value;
   const sorted = !sort || !value ? rows : [...rows].sort((a, b) => {
@@ -77,7 +69,9 @@ export function SessionTable({ rows }: { rows: Row[] }) {
           </tr>
         </thead>
         <tbody>
-          {sorted.map(({ s, st }) => (
+          {sorted.map((s) => {
+            const st = s.stats;
+            return (
             <tr key={s.id} onClick={() => openSession(s.id)}>
               <td className="st-name">
                 <button title={s.name} aria-label={`${s.name} oturumunu aç`}>
@@ -87,7 +81,7 @@ export function SessionTable({ rows }: { rows: Row[] }) {
               <td className="st-symbol">{s.symbol}</td>
               <td className="st-time">{fmtNy(s.replayTime)}</td>
               <td className="st-curve">
-                <Sparkline initial={s.initialBalance} stats={st} />
+                <Sparkline s={s} />
               </td>
               <td className={`st-net ${signCls(st.net)}`}>
                 <b>{fmtMoney(st.net, true)}</b>
@@ -115,7 +109,8 @@ export function SessionTable({ rows }: { rows: Row[] }) {
                 </button>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

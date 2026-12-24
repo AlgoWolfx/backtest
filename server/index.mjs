@@ -12,6 +12,7 @@ import { exec } from 'node:child_process';
 import { dailyBars } from '../shared/daily.js';
 import { SYMBOLS } from '../shared/symbols.js';
 import { isStaleWrite } from '../shared/sessionWrite.js';
+import { summarizeSession } from '../shared/sessionSummary.js';
 import { HttpError, limiter, loginCookie, openAccounts, readToken } from './accounts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,23 +125,51 @@ function listSymbols() {
   });
 }
 
-function listSessions(dir) {
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => {
-      try {
-        const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-        const closed = (s.trades || []).filter((t) => t.status === 'closed');
-        const pnl = closed.reduce((a, t) => a + (t.pnl || 0), 0);
-        return { id: s.id, name: s.name, symbol: s.symbol, replayTime: s.replayTime, startTime: s.startTime, updatedAt: s.updatedAt, initialBalance: s.initialBalance, balance: s.initialBalance + pnl, trades: closed.length, closedTrades: closed, accountStatus: s.account?.state?.status ?? null, accountType: s.account?.rules?.type ?? null, targetPct: s.account?.rules?.profitTargetPct ?? null, preview: s.preview };
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-    .map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
+/**
+ * Oturum özetleri bellekte tutulur; dosya değişmişse (tarih / boyut) yeniden okunur. Özet sabit boyutludur (birkaç KB).
+ * @type {Map<string, { stamp: string, summary: any }>}
+ */
+const summaries = new Map();
+const MAX_SUMMARIES = 5000;
+const stampOf = (file) => {
+  const st = fs.statSync(file, { throwIfNoEntry: false });
+  return st && `${st.mtimeMs}:${st.size}`;
+};
+
+function rememberSummary(file, session) {
+  const summary = summarizeSession(session);
+  summaries.delete(file);
+  summaries.set(file, { stamp: stampOf(file), summary });
+  if (summaries.size > MAX_SUMMARIES) summaries.delete(summaries.keys().next().value); // en eski
+  return summary;
+}
+
+/** Dosya yoksa ya da bozuksa null. */
+function sessionSummary(file) {
+  const stamp = stampOf(file);
+  if (!stamp) return null;
+  const known = summaries.get(file);
+  if (known?.stamp === stamp) return known.summary;
+  try {
+    return rememberSummary(file, JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch {
+    return null;
+  }
+}
+
+async function listSessions(dir) {
+  const list = [];
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith('.json')) continue;
+    const file = path.join(dir, f);
+    const cached = summaries.has(file);
+    const s = sessionSummary(file);
+    if (s) list.push(s);
+    // Büyük dosyalar tek tek okunur; arada diğer ziyaretçilerin istekleri işlenir.
+    if (!cached) await new Promise(setImmediate);
+  }
+  list.sort((a, b) => b.updatedAt - a.updatedAt);
+  return list.map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
 }
 
 const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';
@@ -192,6 +221,7 @@ async function handleAccount(req, res, action, user) {
   if (action === 'delete') {
     const dir = path.join(USERS_DIR, user.id);
     if (fs.existsSync(dir)) removeDir(dir);
+    for (const file of summaries.keys()) if (file.startsWith(dir + path.sep)) summaries.delete(file);
     accounts.remove(user.id);
     res.setHeader('Set-Cookie', loginCookie(null, isHttps(req)));
     return sendJson(res, 200, { ok: true });
@@ -284,7 +314,7 @@ async function handleApi(req, res, url) {
 
   if (parts[1] === 'sessions') {
     const id = parts[2];
-    if (!id && req.method === 'GET') return sendJson(res, 200, listSessions(sessionsDir));
+    if (!id && req.method === 'GET') return sendJson(res, 200, await listSessions(sessionsDir));
     if (!id || !validId(id)) return sendJson(res, 400, { error: 'Geçersiz oturum' });
     const file = path.join(sessionsDir, `${id}.json`);
     if (req.method === 'GET') {
@@ -298,22 +328,19 @@ async function handleApi(req, res, url) {
       const parsed = parseJson(body);
       if (parsed.id !== id) return sendJson(res, 400, { error: 'Kimlik uyuşmuyor' });
       // ?base=: sekmenin devam ettiği sürüm. Araya başka sekme yazdıysa bu eski kopya üstüne yazmaz.
-      let stored = null;
-      try {
-        stored = JSON.parse(fs.readFileSync(file, 'utf8'));
-      } catch {
-        /* dosya yok / bozuk: yaz */
-      }
+      const stored = sessionSummary(file); // dosya yok / bozuk: null, yaz
       const base = url.searchParams.has('base') ? Number(url.searchParams.get('base')) : null;
       if (isStaleWrite(stored, base)) return sendJson(res, 409, { error: 'Oturum başka bir sekmede daha yeni kaydedildi', updatedAt: stored.updatedAt });
       if (accounts && !stored && fs.readdirSync(sessionsDir).filter((f) => f.endsWith('.json')).length >= QUOTA.sessions) throw new HttpError(413, `En fazla ${QUOTA.sessions} oturum açılabilir. Eski oturumlardan bazılarını silin.`);
       checkSpace(body.length);
       fs.writeFileSync(file + '.tmp', body);
       fs.renameSync(file + '.tmp', file);
+      rememberSummary(file, parsed);
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
       if (fs.existsSync(file)) fs.unlinkSync(file);
+      summaries.delete(file);
       const shotsDir = path.join(sessionsDir, id);
       // Windows/OneDrive klasörü kısa süre tutabilir: birkaç kez dene. Boş klasör kalırsa zararsızdır.
       const removeShots = () => {
