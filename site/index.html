@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Backtest: mum mum forex ve endeks replay</title>
+    <title>GXREPLAY: mum mum forex ve endeks backtest</title>
     <meta name="description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
-    <meta property="og:title" content="Backtest: mum mum forex ve endeks replay" />
+    <meta property="og:title" content="GXREPLAY: mum mum forex ve endeks backtest" />
     <meta property="og:description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
@@ -23,8 +23,13 @@
             <rect width="32" height="32" rx="6" fill="#0c0e12" />
             <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#5b86ff" stroke-width="3" stroke-linecap="round" />
           </svg>
-          Backtest
+          GXREPLAY
         </a>
+        <nav class="links" aria-label="Sayfa bölümleri">
+          <a href="#ozellikler">Özellikler</a>
+          <a href="#veri">Veri</a>
+          <a href="#sorular">Sorular</a>
+        </nav>
         <a href="/giris">Giriş yap</a>
         <a class="button dark" href="/kayit">Kayıt ol</a>
       </header>
@@ -37,57 +42,60 @@
       </div>
       <section class="replay" aria-label="Deneme replay">
         <div class="replay-chart">
-          <canvas role="img" aria-label="11 Eylül 2024 New York açılışı, EURUSD 5 dakikalık mumlar. Çizginin sağındaki mumlar henüz açılmadı."></canvas>
+          <canvas role="img" aria-label="22 Temmuz 2025, New York seansı, EURUSD 5 dakikalık mumlar. Çizginin sağındaki mumlar henüz açılmadı."></canvas>
         </div>
         <div class="replay-bar">
           <button class="button dark" type="button" data-next>Sonraki mum</button>
           <button class="button plain" type="button" data-side="long">Al</button>
           <button class="button plain" type="button" data-side="short">Sat</button>
+          <button class="button plain" type="button" data-again hidden>Baştan al</button>
           <p class="replay-status" role="status">Pozisyon yok. Al, sat ya da bekle.</p>
         </div>
-        <p class="replay-about">EURUSD 5 dakikalık, 11 Eylül 2024. Bu denemede stop 10, hedef 20 pip; spread yok. Panelde hepsini sen belirlersin.</p>
+        <p class="replay-about">EURUSD 5 dakikalık, 22 Temmuz 2025. Örnek için seçilmiş gerçek bir gün; stop 10, hedef 20 pip, spread yok. Panelde hepsini sen belirlersin.</p>
       </section>
     </div>
 
     <main>
       <section class="band" id="panel">
-        <div class="split">
-          <h2>Alıştığın grafik, saati senin elinde.</h2>
-          <div>
-            <p class="lead">Tarihi ve New York saatini seç, oradan başla. Mum mum ilerle, oynat ya da sıradaki seansa atla. Fibonacci, dikdörtgen, trend çizgisi ve long/short aracı hazır; şablonlarını kaydedebilirsin.</p>
-            <p class="lead">Dört grafiği yan yana aç. Hepsi aynı anda ilerler, farklı pariteler ve zaman dilimleri dahil.</p>
-          </div>
-        </div>
+        <h2>Alıştığın grafik, saati senin elinde.</h2>
+        <p class="lead">Tarihi ve New York saatini seç, oradan başla. Mum mum ilerle, oynat ya da sıradaki seansa atla.</p>
         <figure class="shot">
-          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, seans kutuları, bir çizim ve açık bir short işlem" loading="lazy" />
-          <figcaption>Panel. Çizimler, işlemler ve notlar oturumla birlikte hesabına kaydedilir.</figcaption>
+          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, seans kutuları ve kârda açık bir long işlem" loading="lazy" />
+          <figcaption>Yukarıdaki denemenin aynı günü, panelde.</figcaption>
         </figure>
       </section>
 
-      <section class="band rules">
-        <div class="split">
-          <h2>Sonucu güzelleştirmeyen kurallar.</h2>
-          <dl>
-            <dt>Aynı mumda hem stop hem hedef görülürse?</dt>
-            <dd>Stop sayılır. 1 dakikalık mum hangisinin önce geldiğini söylemez, biz de lehine tahmin yürütmeyiz.</dd>
-            <dt>Spread var mı?</dt>
-            <dd>Var ve gerçek. Long ask fiyatından açılır, bid fiyatından kapanır. Short tersidir.</dd>
-            <dt>Kaybettiren işlemi geri sarabilir miyim?</dt>
-            <dd>Hayır. Replay, kayıtlı bir işlemin öncesine dönmez. Aynı günü tekrar denemek istersen yeni oturum açarsın.</dd>
-            <dt>Fiyat stopun üstünden atlarsa?</dt>
-            <dd>Çıkış, atladığı mumun açılış fiyatından yazılır. Zararın 1R'den büyük olabilir.</dd>
-            <dt>Neleri hesaplamıyor?</dt>
-            <dd>Slippage, swap ve margin. Elimizde bunların verisi yok, yerine sayı uydurmuyoruz.</dd>
-          </dl>
+      <section class="band tight" id="ozellikler">
+        <h2>Bir backtest için gerekenler hazır.</h2>
+        <div class="tiles">
+          <article class="tile wide">
+            <h3>Dört grafik, tek saat</h3>
+            <p>Farklı pariteleri ve zaman dilimlerini yan yana aç. Hepsi aynı anda ilerler.</p>
+            <img src="/site/dort-ekran.webp" width="1600" height="887" alt="Yan yana dört grafik: EURUSD, GBPUSD, altın ve dolar endeksi" loading="lazy" />
+          </article>
+          <article class="tile tall">
+            <h3>ICT şablonları</h3>
+            <p>Order block, breaker, FVG ve likidite seviyeleri hazır gelir. Rengini, adını değiştir, kendi şablonunu kaydet.</p>
+            <img src="/site/sablon.webp" width="696" height="1086" alt="Çizim şablonları menüsü: Bull OB, Bear OB, breaker, BISI, SIBI, IFVG ve BPR" loading="lazy" />
+          </article>
+          <article class="tile small">
+            <h3>1 dakikadan aylığa</h3>
+            <p>Zaman dilimini istediğin an değiştir, replay kaldığı yerde durur.</p>
+            <p class="frames">1m 2m 3m 5m 15m 30m 1H 4H 1D 1W 1M</p>
+          </article>
+          <article class="tile curve">
+            <h3>Her oturumun karnesi</h3>
+            <p>Kazanma oranı, toplam R, düşüş ve işlem günlüğü her oturumda ayrı tutulur.</p>
+            <img src="/site/bakiye.webp" width="1135" height="603" alt="Örnek bir oturumun 26 işlemlik bakiye eğrisi" loading="lazy" />
+          </article>
         </div>
       </section>
 
-      <section class="band">
+      <section class="band fund">
         <div class="split">
           <div>
             <h2>Fon hesabını önce burada patlat.</h2>
             <p class="lead">Kâr hedefini, günlük kaybı ve en yüksek kaybı kendi firmanın kurallarına göre gir. Limitler açık pozisyon dahil her dakika denetlenir. Aşarsan pozisyonlar kapanır ve hesap patlar.</p>
-            <p class="lead">Her oturumun kazanma oranı, toplam R'si, düşüşü ve işlem günlüğü ayrı tutulur.</p>
           </div>
           <figure class="shot">
             <img src="/site/fon.webp" width="1508" height="825" alt="Yeni oturum: fon değerlendirmesi hazır ayarları, kâr hedefi, günlük ve en yüksek kayıp alanları" loading="lazy" />
@@ -96,31 +104,97 @@
         </div>
       </section>
 
-      <section class="band" style="padding-top: 0">
-        <h2>Ocak 2020'den beri, dakika dakika.</h2>
+      <section class="band" id="veri">
+        <h2>Ocak 2020’den beri, dakika dakika.</h2>
+        <p class="lead">Dukascopy verisi; bid ve ask ayrı ayrı. Eksik dakikalar doldurulmaz, boşluk varsa boşluk görürsün. Listedeki değerler, verideki ortanca spread.</p>
         <ul class="markets">
-          <li>EURUSD</li>
-          <li>GBPUSD</li>
-          <li>USDJPY</li>
-          <li>Altın</li>
-          <li>Gümüş</li>
-          <li>Nasdaq 100</li>
-          <li>S&amp;P 500</li>
-          <li>Dolar endeksi</li>
+          <li><strong>EURUSD</strong><span>Euro / Dolar</span><span>0,3 pip</span></li>
+          <li><strong>GBPUSD</strong><span>Sterlin / Dolar</span><span>0,9 pip</span></li>
+          <li><strong>USDJPY</strong><span>Dolar / Yen</span><span>0,5 pip</span></li>
+          <li><strong>XAUUSD</strong><span>Altın</span><span>3,9 pip</span></li>
+          <li><strong>XAGUSD</strong><span>Gümüş</span><span>3,0 pip</span></li>
+          <li><strong>US100</strong><span>Nasdaq 100</span><span>3,3 puan</span></li>
+          <li><strong>US500</strong><span>S&amp;P 500</span><span>0,5 puan</span></li>
+          <li><strong>DXY</strong><span>Dolar endeksi</span><span>3,9 puan</span></li>
         </ul>
-        <p class="lead">Kaynak Dukascopy; bid ve ask ayrı ayrı. Eksik dakikaları doldurmuyoruz, boşluk varsa boşluk görürsün. Günlük mumlar New York 17:00'de kapanır.</p>
+      </section>
+
+      <section class="band faq" id="sorular">
+        <h2>Sorular</h2>
+        <div>
+            <details name="soru">
+              <summary>Gerçekten ücretsiz mi?</summary>
+              <p>Evet. Ücretli plan ve deneme süresi yok, kart bilgisi istenmez.</p>
+            </details>
+            <details name="soru">
+              <summary>Aynı mumda hem stop hem hedef görülürse ne olur?</summary>
+              <p>Stop sayılır. 1 dakikalık mum hangisinin önce geldiğini söylemez, lehine tahmin yürütülmez.</p>
+            </details>
+            <details name="soru">
+              <summary>Spread hesaba katılıyor mu?</summary>
+              <p>Evet. Long ask fiyatından açılır, bid fiyatından kapanır; short tersidir. Spread verideki gerçek değerdir.</p>
+            </details>
+            <details name="soru">
+              <summary>Fiyat stopun üstünden atlarsa?</summary>
+              <p>Çıkış, atladığı mumun açılış fiyatından yazılır. Zararın 1R’den büyük olabilir.</p>
+            </details>
+            <details name="soru">
+              <summary>Kaybettiren işlemi geri sarabilir miyim?</summary>
+              <p>Hayır. Replay, kayıtlı bir işlemin öncesine dönmez. Aynı günü tekrar denemek için yeni oturum açarsın.</p>
+            </details>
+            <details name="soru">
+              <summary>Neler hesaplanmıyor?</summary>
+              <p>Slippage, swap ve margin. Verisi olmadığı için yerine sayı uydurulmaz.</p>
+            </details>
+            <details name="soru">
+              <summary>Telefonda çalışır mı?</summary>
+              <p>Panel bilgisayar ekranı için tasarlandı. Telefondan siteyi gezip hesap açabilirsin.</p>
+            </details>
+        </div>
       </section>
 
       <section class="band end">
-        <h2>Bir tarih seç ve başla.</h2>
-        <p>Ücretsiz, kart bilgisi istemiyoruz. E-posta ve parola yeterli. Panel bilgisayar ekranı için tasarlandı.</p>
+        <h2>Tamamen ücretsiz.</h2>
+        <p>GXREPLAY benim kişisel projem. Ücretli planı yok, kart bilgisi istemiyorum. E-posta ve parolayla hesap aç, bir tarih seç, başla.</p>
+        <p class="sign">Yiğit Osman Bayrak</p>
         <a class="button big" href="/kayit">Ücretsiz kayıt ol</a>
       </section>
     </main>
     <footer class="foot">
-      <p>Backtest sonuçları gelecekteki kazancı göstermez. Bu araç sinyal vermez ve yatırım tavsiyesi değildir.</p>
-      <a href="/gizlilik">Gizlilik</a>
-      <a href="/giris">Giriş yap</a>
+      <div class="foot-top">
+        <div class="foot-brand">
+          <a class="brand" href="/">
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="6" fill="#23272f" />
+              <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            GXREPLAY
+          </a>
+          <p>Forex, metal ve endekslerde mum mum backtest. Yiğit Osman Bayrak’ın ücretsiz projesi.</p>
+        </div>
+        <nav aria-label="Ürün">
+          <h2>Ürün</h2>
+          <a href="/#panel">Panel</a>
+          <a href="/#ozellikler">Özellikler</a>
+          <a href="/#veri">Veri</a>
+          <a href="/#sorular">Sorular</a>
+        </nav>
+        <nav aria-label="Hesap">
+          <h2>Hesap</h2>
+          <a href="/kayit">Kayıt ol</a>
+          <a href="/giris">Giriş yap</a>
+          <a href="/gizlilik">Gizlilik</a>
+        </nav>
+        <nav aria-label="İletişim">
+          <h2>İletişim</h2>
+          <a href="mailto:dryigitx.x@gmail.com">dryigitx.x@gmail.com</a>
+          <a href="https://www.instagram.com/yigitx.x/" target="_blank" rel="noopener">Instagram: yigitx.x</a>
+        </nav>
+      </div>
+      <div class="foot-end">
+        <p>Backtest sonuçları gelecekteki kazancı göstermez. GXREPLAY sinyal vermez, yatırım tavsiyesi sunmaz.</p>
+        <p>© 2026 GXREPLAY</p>
+      </div>
     </footer>
   </body>
 </html>
