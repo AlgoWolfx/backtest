@@ -37,15 +37,15 @@
       <form data-action="register" data-then="/panel">
           <div class="field">
             <label for="email">E-posta</label>
-            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+            <input id="email" name="email" type="email" autocomplete="username" enterkeyhint="next" autocapitalize="none" spellcheck="false" required maxlength="254" data-carry data-suggest />
           </div>
           <div class="field">
             <label for="password">Parola</label>
             <div class="secret">
-              <input id="password" name="password" type="password" autocomplete="new-password" required maxlength="200" minlength="8" aria-describedby="password-hint" />
+              <input id="password" name="password" type="password" autocomplete="new-password" enterkeyhint="go" required maxlength="200" minlength="8" aria-describedby="password-hint" />
               <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
             </div>
-            <small id="password-hint">En az 8 karakter. Parolanı kaydet: e-postayla sıfırlama henüz yok.</small>
+            <small id="password-hint"><span data-length>En az 8 karakter</span>. Tarayıcına kaydet, unutursan elle yenilememiz gerekir.</small>
           </div>
           <p class="form-message" role="alert"></p>
           <button class="button big" type="submit" data-busy="Hesap açılıyor">Ücretsiz kayıt ol</button>
