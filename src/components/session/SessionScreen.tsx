@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { createSession, useStore } from '../../store';
+import { useStore } from '../../store';
 import { DATA_SOURCES } from '../../core/data';
-import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, validateRules, type AccountRules } from '../../core/account';
-import { AccountSetup, groupFor, SIZES, sizeLabel } from './AccountSetup';
+import type { AccountRules } from '../../core/account';
 import { fmtMoney, fmtNy, fmtR } from '../../lib/format';
 import { LastSession } from './LastSession';
+import { NewSession } from './NewSession';
 import { SessionTable, signCls, summaryStats } from './SessionTable';
 import type { PerfStats } from '../../core/stats';
-import { fromNyInputs } from '../replay/JumpDialog';
-import { randomTradingDay } from '../../lib/randomDay';
 import { Icons } from '../common/icons';
 
 /** Kuralları sade bir cümleyle özetler. */
@@ -26,42 +24,9 @@ export function describeRules(r: AccountRules, balance: number): string {
 export function SessionScreen() {
   const sessions = useStore((s) => s.sessions);
   const symbols = useStore((s) => s.symbols);
-  const loading = useStore((s) => s.loading);
   const user = useStore((s) => s.user);
-  const available = symbols.filter((s) => s.available);
-  const [form, setForm] = useState({ name: '', symbol: 'EURUSD', date: '2025-01-06', time: '02:00', balance: 100000, commission: 0 });
-  const [busy, setBusy] = useState(false);
-  const [preset, setPreset] = useState('personal');
-  const [rules, setRules] = useState<AccountRules>(ACCOUNT_PRESETS[0].rules);
-  const pickPreset = (id: string) => {
-    setPreset(id);
-    const p = ACCOUNT_PRESETS.find((x) => x.id === id);
-    if (p) setRules(p.rules);
-  };
-  const setRule = (patch: Partial<AccountRules>) => {
-    setRules((r) => ({ ...r, ...patch }));
-    setPreset('custom');
-  };
-
-  const check = validateRules(rules, form.balance);
-  const invalid = check.errors.length > 0;
-  const group = groupFor(preset, rules);
-  const range = symbols.find((s) => s.id === form.symbol)?.sources?.dukascopy;
-  const randomDate = () => {
-    const date = range && randomTradingDay(range.from, range.to, form.time);
-    if (date) setForm({ ...form, date });
-  };
-
-  const create = async () => {
-    const startTime = fromNyInputs(form.date, form.time);
-    if (startTime == null || invalid) return;
-    setBusy(true);
-    try {
-      await createSession({ name: form.name || `${form.symbol} ${form.date}`, symbol: form.symbol, startTime, balance: form.balance, source: 'dukascopy', rules, commissionPerLot: form.commission });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [mode, setMode] = useState<'last' | 'new'>('last');
+  const setup = mode === 'new' || !sessions.length;
 
   const rows = sessions.map((s) => ({ s, st: summaryStats(s) }));
   const totals = overall(rows.map((r) => r.st));
@@ -72,6 +37,16 @@ export function SessionScreen() {
         <header className="home-head">
           <Icons.logo />
           <b>GXREPLAY</b>
+          {sessions.length > 0 && (
+            <div className="segment" role="group" aria-label="Görünüm">
+              <button aria-pressed={!setup} onClick={() => setMode('last')}>
+                Kaldığın yer
+              </button>
+              <button aria-pressed={setup} onClick={() => setMode('new')}>
+                Yeni oturum
+              </button>
+            </div>
+          )}
           <div className="spacer" />
           {user && (
             <a href="/hesap" title={user.email}>
@@ -80,80 +55,14 @@ export function SessionScreen() {
           )}
         </header>
 
-        <div className={`desk ${sessions.length ? '' : 'first'}`}>
-          {sessions.length > 0 && <LastSession s={sessions[0]} />}
-          <section className="new">
-            <h2>{sessions.length ? 'Yeni oturum' : 'İlk oturumunu aç'}</h2>
-            <label className="acct-field">
-              <span>Parite</span>
-              <select value={form.symbol} onChange={(e) => setForm({ ...form, symbol: e.target.value })}>
-                {available.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.id}, {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="new-start">
-              <label className="acct-field">
-                <span>Başlangıç günü</span>
-                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-              </label>
-              <label className="acct-field">
-                <span>Saat (NY)</span>
-                <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
-              </label>
-              <button type="button" className="btn" disabled={!range} title="Verinin olduğu rastgele bir hafta içi gün seç (saat aynı kalır)" onClick={randomDate}>
-                Rastgele
-              </button>
-            </div>
-            <div className="new-group" role="group" aria-label="Hesap türü">
-              {ACCOUNT_GROUPS.map((g) => (
-                <button key={g.id} aria-pressed={g.id === group} title={g.desc} onClick={() => pickPreset(ACCOUNT_PRESETS.find((p) => p.group === g.id)!.id)}>
-                  {g.label}
-                </button>
-              ))}
-            </div>
-            <div className="new-sizes" role="group" aria-label="Hesap büyüklüğü">
-              {SIZES.map((v) => (
-                <button key={v} aria-pressed={form.balance === v} onClick={() => setForm({ ...form, balance: v })}>
-                  ${sizeLabel(v)}
-                </button>
-              ))}
-            </div>
-            <details>
-              <summary>Ad, kurallar ve komisyon</summary>
-              <label className="acct-field">
-                <span>Oturum adı</span>
-                <input value={form.name} placeholder={`${form.symbol} ${form.date}`} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </label>
-              <AccountSetup
-                rules={rules}
-                presetId={preset}
-                balance={form.balance}
-                commission={form.commission}
-                onPreset={pickPreset}
-                onRules={setRule}
-                onBalance={(balance) => setForm({ ...form, balance })}
-                onCommission={(commission) => setForm({ ...form, commission })}
-              />
-            </details>
-            {check.errors.map((m) => (
-              <p key={m} className="hint neg" role="alert">
-                {m}
-              </p>
-            ))}
-            {check.warnings.map((m) => (
-              <p key={m} className="hint warn">
-                {m}
-              </p>
-            ))}
-            {!available.length && <p className="hint neg">Veri bulunamadı. Terminalde "npm run data" çalıştırın.</p>}
-            <button className="btn primary" disabled={busy || !available.length || invalid} onClick={create}>
-              {busy ? (loading ? `Yükleniyor %${Math.round(loading.progress * 100)}` : 'Hazırlanıyor…') : 'Oturumu başlat'}
-            </button>
-          </section>
-        </div>
+        {!sessions.length && (
+          <header className="first">
+            <h1>İlk oturumunu kur</h1>
+            <p>Parite ve gün seç, saatini ve hesabını belirle. Fiyat o andan sonra mum mum açılır.</p>
+          </header>
+        )}
+        {!setup && <LastSession s={sessions[0]} />}
+        <NewSession active={setup} />
 
         {sessions.length > 0 && (
           <section aria-label="Oturumlar">

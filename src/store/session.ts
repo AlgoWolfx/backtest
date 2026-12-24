@@ -7,6 +7,7 @@ import { newAccount, type AccountRules } from '../core/account';
 import { activeTrades } from '../core/simulate';
 import { isLayoutId } from '../core/layouts';
 import { DEFAULT_FIB, type Session } from '../core/types';
+import type { TF } from '../core/timeframes';
 import { fmtNyShort } from '../lib/format';
 import { useStore, get, set, toast } from './state';
 import { stopPlay } from './replay';
@@ -58,7 +59,7 @@ export async function ensureData(symbol: string): Promise<M1Data | null> {
   }
 }
 
-export async function createSession(p: { name: string; symbol: string; startTime: number; balance: number; source: DataSource; rules: AccountRules; commissionPerLot?: number }) {
+export async function createSession(p: { name: string; symbol: string; startTime: number; balance: number; source: DataSource; rules: AccountRules; commissionPerLot?: number; tf?: TF; riskPct?: number }) {
   const now = Date.now();
   const session: Session = {
     account: newAccount(p.rules, p.balance, p.startTime),
@@ -71,10 +72,10 @@ export async function createSession(p: { name: string; symbol: string; startTime
     startTime: p.startTime,
     replayTime: p.startTime,
     symbol: p.symbol,
-    tf: '15m',
+    tf: p.tf ?? '15m',
     stepTf: '1m',
     speed: 4,
-    riskPct: 1,
+    riskPct: p.riskPct ?? 1,
     lots: 1,
     executionModel: EXECUTION_MODEL,
     ...(p.commissionPerLot ? { commissionPerLot: p.commissionPerLot } : {}),

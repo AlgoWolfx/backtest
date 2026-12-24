@@ -9,6 +9,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
+import { dailyBars } from '../shared/daily.js';
 import { SYMBOLS } from '../shared/symbols.js';
 import { isStaleWrite } from '../shared/sessionWrite.js';
 import { HttpError, limiter, loginCookie, openAccounts, readToken } from './accounts.mjs';
@@ -99,6 +100,19 @@ function readMeta(id) {
   const metaPath = path.join(BARS_DIR, `${id}.json`);
   if (!fs.existsSync(metaPath) || !['bin', 'pack.br'].some((x) => fs.existsSync(path.join(BARS_DIR, `${id}.${x}`)))) return null;
   return JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+}
+
+const daily = new Map();
+/** Günlük mumlar (JSON metni): paketli veride hazır dosyadan, yerelde .bin'den bir kez hesaplanır. */
+async function readDaily(id) {
+  const file = path.join(BARS_DIR, `${id}.daily.json`);
+  if (fs.existsSync(file)) return fs.promises.readFile(file, 'utf8');
+  const meta = readMeta(id);
+  const bin = path.join(BARS_DIR, `${id}.bin`);
+  if (!meta || !fs.existsSync(bin)) return null;
+  const key = `${id}:${meta.builtAt}`;
+  if (!daily.has(key)) daily.set(key, fs.promises.readFile(bin).then((raw) => JSON.stringify(dailyBars(raw, meta.count))));
+  return daily.get(key);
 }
 
 function listSymbols() {
@@ -216,6 +230,14 @@ async function handleApi(req, res, url) {
     const { size } = fs.statSync(file);
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': size, 'Cache-Control': 'no-cache' });
     return fs.createReadStream(file).pipe(res);
+  }
+
+  if (parts[1] === 'daily' && req.method === 'GET') {
+    const id = parts[2];
+    const bars = SYMBOLS.some((s) => s.id === id) && (await readDaily(id));
+    if (!bars) return sendJson(res, 404, { error: 'Günlük özet yok. "npm run pack" çalıştırın.' });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=31536000, immutable' }); // adres ?v= taşır
+    return res.end(bars);
   }
 
   // İşlem ekran görüntüleri: /api/sessions/<id>/shots/<dosya>
