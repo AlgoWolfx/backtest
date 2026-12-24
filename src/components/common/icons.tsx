@@ -161,6 +161,11 @@ export const Icons = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </Svg>
   ),
+  order: () => (
+    <Svg size={18}>
+      <path d="M7 20V9M4 12l3-3 3 3M17 4v11M14 12l3 3 3-3" />
+    </Svg>
+  ),
   list: () => (
     <Svg size={18}>
       <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />

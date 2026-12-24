@@ -11,12 +11,13 @@ import { DrawingEditor } from './components/drawing/DrawingEditor';
 import { JumpDialog } from './components/replay/JumpDialog';
 import { Toast } from './components/common/Toast';
 import { SessionScreen } from './components/session/SessionScreen';
+import { OrderPanel } from './components/trades/OrderPanel';
 import { TradePanel } from './components/trades/TradePanel';
 import { PerformancePage } from './components/performance/PerformancePage';
 import { ObjectList } from './components/drawing/ObjectList';
 import { TradeReviewModal } from './components/trades/TradeReview';
 import { toggleFullscreen } from './lib/fullscreen';
-import { cancelTicket, copySelected, deleteDrawing, forwardToBarClose, forwardToNextSessionBoundary, init, pasteClipboard, redo, setTf, stepBack, stepForward, toast, toggleMaxPane, togglePlay, undo, useStore } from './store';
+import { cancelTicket, copySelected, deleteDrawing, forwardToBarClose, forwardToNextSessionBoundary, init, pasteClipboard, redo, setOrderPanel, setTf, stepBack, stepForward, toast, toggleMaxPane, togglePlay, undo, useStore } from './store';
 
 const TOOL_KEYS: Record<string, Tool> = { KeyT: 'trend', KeyY: 'ray', KeyH: 'hline', KeyV: 'vline', KeyX: 'text', KeyR: 'rect', KeyF: 'fib', KeyL: 'long', KeyS: 'short', KeyM: 'measure' };
 
@@ -38,6 +39,7 @@ export function parseTfInput(s: string): TF | null {
 export function App() {
   const hasSession = useStore((s) => !!s.session);
   const panelOpen = useStore((s) => s.panelOpen);
+  const orderPanel = useStore((s) => s.orderPanel);
   const error = useStore((s) => s.error);
   const [tfBuf, setTfBuf] = useState('');
 
@@ -126,6 +128,9 @@ export function App() {
           e.preventDefault();
           forwardToNextSessionBoundary();
           break;
+        case 'T':
+          if (e.shiftKey) setOrderPanel(!st.orderPanel);
+          break;
         case 'F':
           if (e.shiftKey) {
             e.preventDefault();
@@ -155,10 +160,11 @@ export function App() {
 
   const preview = tfBuf ? parseTfInput(tfBuf) : null;
   return (
-    <div className={`app ${panelOpen ? 'with-panel' : ''}`}>
+    <div className={`app ${panelOpen ? 'with-panel' : ''} ${orderPanel ? 'with-order' : ''}`}>
       <TopBar />
       <LeftToolbar />
       <ChartArea />
+      {orderPanel && <OrderPanel />}
       {panelOpen && <TradePanel />}
       <BottomBar />
       <DrawingEditor />

@@ -324,20 +324,21 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       }
       if (this.measure) this.drawMeasure(ctx);
       if (st.ticket && this.isActive) this.drawTicket(ctx, mediaSize.width, mediaSize.height);
+      else if (st.draft && this.isActive) this.drawTicket(ctx, mediaSize.width, mediaSize.height, st.draft);
       if (st.pickingStart && this.pickX != null) this.drawPickLine(ctx, mediaSize.height);
     });
   }
 
   /** Emir bileti önizlemesi: giriş (limit/stop), SL ve TP fare ile seçilirken canlı gösterilir. */
-  private drawTicket(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  private drawTicket(ctx: CanvasRenderingContext2D, w: number, h: number, draft?: NonNullable<ReturnType<typeof useStore.getState>['draft']>) {
     const st = useStore.getState();
-    const t = st.ticket!;
+    const t = draft ?? st.ticket!;
     const spec = this.c.spec!;
     const barT = lastBarTime();
     if (barT == null) return;
     const long = t.side === 'long';
-    const step = ticketStep(t);
-    const m = this.ticketP;
+    const step = ticketStep(t); // emir panelinin taslağında SL dolu: adım her zaman 'tp'
+    const m = draft ? draft.tp : this.ticketP;
     const entry = ticketEntry(t) ?? (step === 'entry' ? m : null);
     // Stop tamponu önizlemede de görünür (tıklanan noktadan tampon kadar uzak).
     const sl = step === 'sl' ? (m != null ? widenStop(spec, t.side, m, st.session!.slBuffer ?? 0) : m) : t.sl;
@@ -389,7 +390,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       }
       this.label(ctx, `${name} · ${fmtPrice(entry, spec)}${lots != null ? ` · ${lots.toFixed(2)} lot` : ''}`, cx, yE, long ? '#067a67' : '#c12a37');
     }
-    this.label(ctx, `${hint} · Esc: iptal`, w / 2, 24, '#2a2e39');
+    if (!draft) this.label(ctx, `${hint} · Esc: iptal`, w / 2, 24, '#2a2e39');
     void h;
     ctx.restore();
   }
