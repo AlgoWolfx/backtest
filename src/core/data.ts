@@ -1,6 +1,7 @@
 // 1 dakikalık ham verinin yüklenmesi ve üst zaman dilimlerine birleştirilmesi.
 
 import type { SymbolSpec } from '../../shared/symbols.js';
+import { unpackBars } from '../../shared/barpack.js';
 import { bucketKey, bucketStartUtc, bucketChartTime, type TF } from './timeframes';
 
 export interface Gap {
@@ -101,10 +102,14 @@ export function loadSymbol(info: SymbolInfo, source: DataSource, onProgress?: (p
 async function fetchBars(info: SymbolInfo, source: DataSource, onProgress?: (p: number) => void): Promise<M1Data> {
   const meta = info.sources[source];
   if (!meta) throw new Error(`${info.id} için ${source} verisi yok.`);
-  const res = await fetch(`/api/bars/${info.id}?source=${source}`);
+  // v: veri sürümü. Yayındaki sunucu dosyayı kalıcı önbelleğe aldırır; veri yenilenince adres değişir.
+  const res = await fetch(`/api/bars/${info.id}?source=${source}&v=${encodeURIComponent(meta.builtAt)}`);
   if (!res.ok) throw new Error(`${info.id} verisi yüklenemedi (${res.status})`);
-  // Content-Length yoksa (sıkıştırılmış / aracılı yanıt) parçalar toplanıp birleştirilir; varsa doğrudan tampona yazılır.
-  const total = Number(res.headers.get('Content-Length')) || 0;
+  const n = meta.count;
+  // format 1: 5 x Int32 | format 2: + kaynak (Uint8) | format 3: + ask OHLC (4 x Int32) + kaynak
+  const per = meta.format === 3 ? 37 : meta.format === 2 ? 21 : 20;
+  const ints = meta.format === 3 ? 9 : 5;
+  const total = n * per; // Content-Length değil: sıkıştırılmış yanıtta açılmış bayttan küçüktür
   const reader = res.body!.getReader();
   const chunks: Uint8Array[] = [];
   let off = 0;
@@ -113,19 +118,16 @@ async function fetchBars(info: SymbolInfo, source: DataSource, onProgress?: (p: 
     if (done) break;
     chunks.push(value);
     off += value.length;
-    onProgress?.(total ? Math.min(1, off / total) : 0);
+    onProgress?.(Math.min(1, off / total));
   }
-  const buf = new Uint8Array(off);
+  let buf = new Uint8Array(off);
   let pos = 0;
   for (const c of chunks) {
     buf.set(c, pos);
     pos += c.length;
   }
-  const n = meta.count;
-  // format 1: 5 x Int32 | format 2: + kaynak (Uint8) | format 3: + ask OHLC (4 x Int32) + kaynak
-  const per = meta.format === 3 ? 37 : meta.format === 2 ? 21 : 20;
-  const ints = meta.format === 3 ? 9 : 5;
-  if (off !== n * per) throw new Error(`${info.id} veri dosyası bozuk (beklenen ${n * per}, gelen ${off} bayt). Sayfayı yenileyin veya "npm run data" ile veriyi yeniden indirin.`);
+  if (off !== total) throw new Error(`${info.id} veri dosyası bozuk (beklenen ${total}, gelen ${off} bayt). Sayfayı yenileyin veya "npm run data" ile veriyi yeniden indirin.`);
+  if (res.headers.get('X-Bars') === 'pack') buf = unpackBars(buf);
   const all = new Int32Array(buf.buffer, 0, ints * n);
   return {
     id: `${source}:${info.id}`,

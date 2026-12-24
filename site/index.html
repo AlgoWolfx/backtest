@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backtest: mum mum forex ve endeks replay</title>
+    <meta name="description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
+    <meta property="og:title" content="Backtest: mum mum forex ve endeks replay" />
+    <meta property="og:description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta name="theme-color" content="#c3c6cb" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e12'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%232962ff' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <link rel="stylesheet" href="/site/site.css" />
+    <script type="module" src="/site/demo.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#panel">İçeriğe geç</a>
+    <div class="hero">
+      <header class="top">
+        <a class="brand" href="/">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#0c0e12" />
+            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#5b86ff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          Backtest
+        </a>
+        <a href="/giris">Giriş yap</a>
+        <a class="button dark" href="/kayit">Kayıt ol</a>
+      </header>
+      <div class="hero-text">
+        <h1>Sonraki mumu görmeden karar ver.</h1>
+        <div class="hero-side">
+          <p>Geçmiş bir güne dön, mumları tek tek aç, emrini gir. Gerçek 1 dakikalık veriyle, tarayıcında, ücretsiz.</p>
+          <a class="button big" href="/kayit">Ücretsiz kayıt ol</a>
+        </div>
+      </div>
+      <section class="replay" aria-label="Deneme replay">
+        <div class="replay-chart">
+          <canvas role="img" aria-label="11 Eylül 2024 New York açılışı, EURUSD 5 dakikalık mumlar. Çizginin sağındaki mumlar henüz açılmadı."></canvas>
+        </div>
+        <div class="replay-bar">
+          <button class="button dark" type="button" data-next>Sonraki mum</button>
+          <button class="button plain" type="button" data-side="long">Al</button>
+          <button class="button plain" type="button" data-side="short">Sat</button>
+          <p class="replay-status" role="status">Pozisyon yok. Al, sat ya da bekle.</p>
+        </div>
+        <p class="replay-about">EURUSD 5 dakikalık, 11 Eylül 2024. Bu denemede stop 10, hedef 20 pip; spread yok. Panelde hepsini sen belirlersin.</p>
+      </section>
+    </div>
+
+    <main>
+      <section class="band" id="panel">
+        <div class="split">
+          <h2>Alıştığın grafik, saati senin elinde.</h2>
+          <div>
+            <p class="lead">Tarihi ve New York saatini seç, oradan başla. Mum mum ilerle, oynat ya da sıradaki seansa atla. Fibonacci, dikdörtgen, trend çizgisi ve long/short aracı hazır; şablonlarını kaydedebilirsin.</p>
+            <p class="lead">Dört grafiği yan yana aç. Hepsi aynı anda ilerler, farklı pariteler ve zaman dilimleri dahil.</p>
+          </div>
+        </div>
+        <figure class="shot">
+          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, seans kutuları, bir çizim ve açık bir short işlem" loading="lazy" />
+          <figcaption>Panel. Çizimler, işlemler ve notlar oturumla birlikte hesabına kaydedilir.</figcaption>
+        </figure>
+      </section>
+
+      <section class="band rules">
+        <div class="split">
+          <h2>Sonucu güzelleştirmeyen kurallar.</h2>
+          <dl>
+            <dt>Aynı mumda hem stop hem hedef görülürse?</dt>
+            <dd>Stop sayılır. 1 dakikalık mum hangisinin önce geldiğini söylemez, biz de lehine tahmin yürütmeyiz.</dd>
+            <dt>Spread var mı?</dt>
+            <dd>Var ve gerçek. Long ask fiyatından açılır, bid fiyatından kapanır. Short tersidir.</dd>
+            <dt>Kaybettiren işlemi geri sarabilir miyim?</dt>
+            <dd>Hayır. Replay, kayıtlı bir işlemin öncesine dönmez. Aynı günü tekrar denemek istersen yeni oturum açarsın.</dd>
+            <dt>Fiyat stopun üstünden atlarsa?</dt>
+            <dd>Çıkış, atladığı mumun açılış fiyatından yazılır. Zararın 1R'den büyük olabilir.</dd>
+            <dt>Neleri hesaplamıyor?</dt>
+            <dd>Slippage, swap ve margin. Elimizde bunların verisi yok, yerine sayı uydurmuyoruz.</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="split">
+          <div>
+            <h2>Fon hesabını önce burada patlat.</h2>
+            <p class="lead">Kâr hedefini, günlük kaybı ve en yüksek kaybı kendi firmanın kurallarına göre gir. Limitler açık pozisyon dahil her dakika denetlenir. Aşarsan pozisyonlar kapanır ve hesap patlar.</p>
+            <p class="lead">Her oturumun kazanma oranı, toplam R'si, düşüşü ve işlem günlüğü ayrı tutulur.</p>
+          </div>
+          <figure class="shot">
+            <img src="/site/fon.webp" width="1508" height="825" alt="Yeni oturum: fon değerlendirmesi hazır ayarları, kâr hedefi, günlük ve en yüksek kayıp alanları" loading="lazy" />
+            <figcaption>Hazır ayarlar genel örnektir, belirli bir firmanın kuralı değildir.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="band" style="padding-top: 0">
+        <h2>Ocak 2020'den beri, dakika dakika.</h2>
+        <ul class="markets">
+          <li>EURUSD</li>
+          <li>GBPUSD</li>
+          <li>USDJPY</li>
+          <li>Altın</li>
+          <li>Gümüş</li>
+          <li>Nasdaq 100</li>
+          <li>S&amp;P 500</li>
+          <li>Dolar endeksi</li>
+        </ul>
+        <p class="lead">Kaynak Dukascopy; bid ve ask ayrı ayrı. Eksik dakikaları doldurmuyoruz, boşluk varsa boşluk görürsün. Günlük mumlar New York 17:00'de kapanır.</p>
+      </section>
+
+      <section class="band end">
+        <h2>Bir tarih seç ve başla.</h2>
+        <p>Ücretsiz, kart bilgisi istemiyoruz. E-posta ve parola yeterli. Panel bilgisayar ekranı için tasarlandı.</p>
+        <a class="button big" href="/kayit">Ücretsiz kayıt ol</a>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>Backtest sonuçları gelecekteki kazancı göstermez. Bu araç sinyal vermez ve yatırım tavsiyesi değildir.</p>
+      <a href="/gizlilik">Gizlilik</a>
+      <a href="/giris">Giriş yap</a>
+    </footer>
+  </body>
+</html>

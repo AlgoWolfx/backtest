@@ -18,6 +18,23 @@ npm start                # arayüzü derle ve sunucuyu başlat
 
 Geliştirme modu (kod değiştikçe sayfa yenilenir): `npm run dev`
 
+## Yayın (hesaplı kullanım)
+
+`BACKTEST_ACCOUNTS=1` ile sunucu herkese açık kullanıma geçer: `/` tanıtım sayfası, `/kayit`, `/giris`, `/hesap`, `/gizlilik`,
+`/panel`. Her kullanıcının oturumları ayrı klasördedir (`data/users/<id>/`); hesaplar `data/accounts.db` içindedir
+(parolalar scrypt ile özetlenir). Bu ayar yokken (Backtest.bat) giriş istenmez, her şey eskisi gibi çalışır.
+
+```bash
+npm run pack                     # veriyi küçültür: data/bars-packed/ (675 MB -> ~125 MB, kayıpsız)
+# sunucuda: depo + data/bars-packed içeriği ./bars klasörüne + .env içinde SITE_HOST=alan.adi
+docker compose up -d --build
+docker compose exec backtest node server/reset-password.mjs kisi@ornek.com   # parolasını unutana geçici parola
+```
+
+Sınırlar (kullanıcı başına 200 oturum, 200 MB) ve deneme sayıları `server/index.mjs` başındadır. Yedeklenecek yer
+`backtest-data` birimidir. Alan adı Cloudflare'deyse kaydı "yalnızca DNS" (gri bulut) yapın: vekil açıkken
+herkes Cloudflare IP'siyle görünür ve deneme sınırları kullanıcılar arasında paylaşılır. Yerelde denemek için: `BACKTEST_ACCOUNTS=1 BACKTEST_DATA_DIR=<boş klasör> BACKTEST_BARS_DIR=data/bars-packed npm run dev`.
+
 ## Veri
 
 Tek kaynak **Dukascopy** (İsviçre bankası): orijinal 1 dakikalık akış, **bid ve ask** ayrı ayrı (gerçek

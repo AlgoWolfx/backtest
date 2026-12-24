@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "data": "node scripts/dukascopy-full.mjs",
+    "pack": "node scripts/pack-bars.mjs",
     "dev": "node server/index.mjs --dev",
     "build": "vite build",
     "start": "vite build && node server/index.mjs",

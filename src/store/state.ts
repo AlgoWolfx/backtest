@@ -46,6 +46,8 @@ interface State {
   data: Record<string, M1Data>;
   loading: { symbol: string; progress: number } | null;
   error: string | null;
+  /** Giriş yapan kullanıcı; yerel kullanımda (hesapsız) null */
+  user: { email: string } | null;
   toast: { text: string; kind: 'info' | 'win' | 'loss' | 'error'; id: number } | null;
   playing: boolean;
   tool: Tool;
@@ -92,6 +94,7 @@ export const useStore = create<State>(() => ({
   data: {},
   loading: null,
   error: null,
+  user: null,
   toast: null,
   playing: false,
   tool: 'cursor',

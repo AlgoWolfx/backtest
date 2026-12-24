@@ -26,6 +26,7 @@ export function SessionScreen() {
   const sessions = useStore((s) => s.sessions);
   const symbols = useStore((s) => s.symbols);
   const loading = useStore((s) => s.loading);
+  const user = useStore((s) => s.user);
   const available = symbols.filter((s) => s.available);
   const [form, setForm] = useState({ name: '', symbol: 'EURUSD', date: '2025-01-06', time: '02:00', balance: 100000, commission: 0 });
   const [busy, setBusy] = useState(false);
@@ -71,6 +72,11 @@ export function SessionScreen() {
           </h1>
           <span className="home-sub">Manuel replay backtest · Dukascopy 1m bid + ask</span>
           <div className="spacer" />
+          {user && (
+            <a className="btn ghost" href="/hesap" title={user.email}>
+              Hesabım
+            </a>
+          )}
           {sessions.length > 0 && (
             <button className={`btn ${showNew ? '' : 'primary'}`} aria-expanded={showNew} onClick={() => setShowNew(!showNew)}>
               {showNew ? 'Formu kapat' : '+ Yeni oturum'}

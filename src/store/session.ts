@@ -13,8 +13,10 @@ import { history } from './drawings';
 
 export async function init() {
   try {
+    const me = await fetch('/api/me').then((r) => r.json());
+    if (me.accounts && !me.user) return location.replace('/giris');
     const [symbols, sessions] = await Promise.all([fetch('/api/symbols').then((r) => r.json()), fetch('/api/sessions').then((r) => r.json())]);
-    set({ symbols, sessions });
+    set({ symbols, sessions, user: me.user });
   } catch (err) {
     set({ error: `Sunucuya bağlanılamadı: ${(err as Error).message}` });
   }
@@ -138,6 +140,10 @@ async function saveNow(s: Session) {
   if (r.status === 409) {
     staleId = s.id;
     toast('Bu oturum başka bir sekmede daha yeni kaydedildi. Bu sekmedeki değişiklikler kaydedilmiyor: sayfayı yenileyin (F5).', 'error');
+  } else if (r.status === 401) {
+    toast('Girişinizin süresi doldu, değişiklikler kaydedilmiyor. Yeni sekmede giriş yapın, sonra buradan devam edin.', 'error');
+  } else if (!r.ok) {
+    toast(`Oturum kaydedilemedi: ${(await r.json().catch(() => null))?.error ?? r.status}`, 'error');
   }
 }
 
