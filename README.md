@@ -32,8 +32,8 @@ docker compose exec backtest node server/reset-password.mjs kisi@ornek.com   # p
 ```
 
 Sınırlar (kullanıcı başına 200 oturum, 200 MB) ve deneme sayıları `server/index.mjs` başındadır. Yedeklenecek yer
-`backtest-data` birimidir. Alan adı Cloudflare'deyse kaydı "yalnızca DNS" (gri bulut) yapın: vekil açıkken
-herkes Cloudflare IP'siyle görünür ve deneme sınırları kullanıcılar arasında paylaşılır. Yerelde denemek için: `BACKTEST_ACCOUNTS=1 BACKTEST_DATA_DIR=<boş klasör> BACKTEST_BARS_DIR=data/bars-packed npm run dev`.
+`backtest-data` birimidir. Sunucunun güvenlik duvarı web trafiğini yalnızca
+Cloudflare'den kabul eder: alan adının DNS kaydı "proxy" açık (turuncu bulut) olmalı. Yerelde denemek için: `BACKTEST_ACCOUNTS=1 BACKTEST_DATA_DIR=<boş klasör> BACKTEST_BARS_DIR=data/bars-packed npm run dev`.
 
 ## Veri
 
