@@ -1,6 +1,8 @@
 // Grafik görünümü (TradingView'deki "Grafik ayarları" gibi): renkler, mum türü, ölçek, çizgiler ve durum çubuğu.
 // Tarayıcıda saklanır ve tüm oturumlarda geçerlidir.
 
+import { getTemplate, putTemplate } from './templateStore';
+
 export type ChartType = 'candles' | 'hollow' | 'bars' | 'line' | 'area';
 export type PriceMode = 'normal' | 'log' | 'percent' | 'indexed';
 export type CrosshairStyle = 'solid' | 'dashed' | 'dotted';
@@ -48,24 +50,25 @@ export interface ChartTheme {
   showChange: boolean;
 }
 
+/** Varsayılan: kullanıcının TradingView görünümü (gri zemin, mavi / siyah mum). */
 export const DEFAULT_THEME: ChartTheme = {
-  background: '#0b0c0f',
-  text: '#9598a1',
-  scaleLine: '#1e222d',
-  crosshair: '#5d606b',
+  background: '#636363',
+  text: '#000000',
+  scaleLine: '#636363', // TradingView'de ölçek çizgileri saydam
+  crosshair: '#ffffff',
   crosshairStyle: 'dashed',
   crosshairWidth: 1,
   crosshairMagnet: false,
-  fontSize: 11,
+  fontSize: 13,
   watermark: false,
   chartType: 'candles',
-  upBody: '#089981',
-  downBody: '#f23645',
-  borderVisible: false,
-  upBorder: '#089981',
-  downBorder: '#f23645',
-  upWick: '#089981',
-  downWick: '#f23645',
+  upBody: '#2962ff',
+  downBody: '#000000',
+  borderVisible: true,
+  upBorder: '#000000',
+  downBorder: '#000000',
+  upWick: '#000000',
+  downWick: '#000000',
   lineColor: '#2962ff',
   priceMode: 'normal',
   invert: false,
@@ -92,15 +95,14 @@ export function withColors(t: ChartTheme, colors: ThemeColors): ChartTheme {
   return out;
 }
 
-const col = (p: Partial<ThemeColors>): ThemeColors => {
-  const base: ThemeColors = {} as ThemeColors;
-  for (const k of COLOR_KEYS) (base as unknown as Record<string, unknown>)[k] = DEFAULT_THEME[k];
-  return { ...base, ...p };
-};
+/** Koyu hazır temaların ortak renkleri. */
+const DARK: ThemeColors = { background: '#0b0c0f', text: '#9598a1', scaleLine: '#1e222d', crosshair: '#5d606b', upBody: '#089981', downBody: '#f23645', borderVisible: false, upBorder: '#089981', downBorder: '#f23645', upWick: '#089981', downWick: '#f23645' };
+const col = (p: Partial<ThemeColors>): ThemeColors => ({ ...DARK, ...p });
 
 /** En çok kullanılan hazır renk temaları (hepsi ızgarasız). Yalnızca renkler değişir. */
 export const THEME_PRESETS: { name: string; colors: ThemeColors }[] = [
-  { name: 'Varsayılan', colors: col({}) },
+  { name: 'Varsayılan', colors: Object.fromEntries(COLOR_KEYS.map((k) => [k, DEFAULT_THEME[k]])) as unknown as ThemeColors },
+  { name: 'Koyu', colors: DARK },
   { name: 'TradingView koyu', colors: col({ background: '#131722', text: '#b2b5be', scaleLine: '#2a2e39', crosshair: '#758696', upBody: '#26a69a', downBody: '#ef5350', upBorder: '#26a69a', downBorder: '#ef5350', upWick: '#26a69a', downWick: '#ef5350' }) },
   { name: 'TradingView açık', colors: col({ background: '#ffffff', text: '#131722', scaleLine: '#e0e3eb', crosshair: '#9598a1', upBody: '#089981', downBody: '#f23645', upBorder: '#089981', downBorder: '#f23645', upWick: '#089981', downWick: '#f23645' }) },
   { name: 'Siyah', colors: col({ background: '#000000', text: '#868993', scaleLine: '#1a1b20' }) },
@@ -155,7 +157,7 @@ export const BUILTIN_CHART_TEMPLATES: ChartTemplate[] = [
       background: '#636363',
       text: '#000000',
       scaleLine: '#636363', // TradingView'de ölçek çizgileri saydam
-      crosshair: '#9598a1',
+      crosshair: '#ffffff',
       crosshairStyle: 'dashed',
       crosshairWidth: 1,
       fontSize: 14,
@@ -177,7 +179,7 @@ export const BUILTIN_CHART_TEMPLATES: ChartTemplate[] = [
 
 export function loadChartTemplates(): ChartTemplate[] {
   try {
-    const v = JSON.parse(localStorage.getItem(TPL_KEY) ?? '[]');
+    const v = JSON.parse(getTemplate(TPL_KEY) ?? '[]');
     return Array.isArray(v) ? v.filter((t) => t && typeof t.name === 'string' && t.theme && typeof t.theme === 'object') : [];
   } catch {
     return [];
@@ -186,7 +188,7 @@ export function loadChartTemplates(): ChartTemplate[] {
 
 function writeChartTemplates(list: ChartTemplate[]) {
   try {
-    localStorage.setItem(TPL_KEY, JSON.stringify(list));
+    putTemplate(TPL_KEY, JSON.stringify(list));
   } catch {
     /* kaydedilemedi */
   }

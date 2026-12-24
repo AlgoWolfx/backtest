@@ -5,15 +5,14 @@ import { useMemo } from 'react';
 import { DAY_MIN, fmtHm, parseHm, sessionStrip, stripMinute } from '../../core/sessions';
 import { forwardToNyTime, useStore } from '../../store';
 
-const left = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} sa ${min % 60 ? `${min % 60} dk` : ''}`.trim() : `${min} dk`);
+export const leftText = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} sa ${min % 60 ? `${min % 60} dk` : ''}`.trim() : `${min} dk`);
 const pct = (min: number) => `${(min / DAY_MIN) * 100}%`;
 
-export function SessionStrip() {
+/** Şu an hangi seanstayız, sıradaki hangisi; go: o NY saatine ilerler. */
+export function useSessionNow() {
   const replayTime = useStore((s) => s.session?.replayTime ?? 0);
   const sessions = useStore((s) => s.sessionSettings.sessions);
   const parts = useMemo(() => sessionStrip(sessions), [sessions]);
-  if (!replayTime || !parts.length) return null;
-
   const now = stripMinute(replayTime);
   const active = parts.find((p) => p.from <= now && now < p.to);
   const next = parts.filter((p) => p.from > now).sort((a, b) => a.from - b.from)[0];
@@ -21,13 +20,19 @@ export function SessionStrip() {
     const m = parseHm(hm)!;
     forwardToNyTime(Math.floor(m / 60), m % 60);
   };
+  return { parts, now, active, next, go };
+}
+
+export function SessionStrip() {
+  const { parts, now, active, next, go } = useSessionNow();
+  if (!parts.length) return null;
 
   return (
     <div className="strip">
       <span className="strip-now">
         {active ? (
           <>
-            <b>{active.def.name}</b> bitmesine {left(active.end - now)}
+            <b>{active.def.name}</b> bitmesine {leftText(active.end - now)}
           </>
         ) : next ? (
           <>

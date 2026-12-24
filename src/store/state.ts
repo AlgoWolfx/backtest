@@ -13,7 +13,7 @@ import { type Session, type Tool } from '../core/types';
 // Store oluşturulurken okunur: aşağıdaki create() çağrısından önce tanımlı olmalı (yoksa TDZ hatası, ayar hiç hatırlanmaz).
 const AUTO_ORDER_KEY = 'backtest.autoOrder';
 const SIZING_KEY = 'backtest.sizing';
-const ORDER_PANEL_KEY = 'backtest.orderPanel';
+const RIGHT_PANEL_KEY = 'backtest.rightPanel';
 
 export interface SessionSummary {
   id: string;
@@ -34,6 +34,8 @@ export interface SessionSummary {
   /** Yalnızca son oturumda gelir */
   preview?: SessionPreview;
 }
+
+export type RightPanel = 'watch' | 'order';
 
 export type OrderKind = 'market' | 'limit' | 'stop';
 
@@ -90,8 +92,8 @@ interface State {
   sizing: 'risk' | 'lots';
   /** Grafikte seçilmekte olan emir (giriş / SL / TP noktaları tıklanır) */
   ticket: Ticket | null;
-  /** Sağdaki emir paneli açık mı (hatırlanır) */
-  orderPanel: boolean;
+  /** Sağda açık olan panel (hatırlanır); null = kapalı */
+  rightPanel: RightPanel | null;
   /** Emir panelindeki taslağın grafikte önizlemesi: yalnızca panelle ilgilenilirken dolu */
   draft: { side: Side; kind: OrderKind; entry: number; sl: number; tp: number } | null;
 }
@@ -128,7 +130,7 @@ export const useStore = create<State>(() => ({
   autoOrder: loadAutoOrder(),
   sizing: loadSizing(),
   ticket: null,
-  orderPanel: loadOrderPanel(),
+  rightPanel: loadRightPanel(),
   draft: null,
 }));
 
@@ -225,18 +227,21 @@ export function setSizing(sizing: 'risk' | 'lots') {
   }
 }
 
-function loadOrderPanel(): boolean {
+function loadRightPanel(): RightPanel | null {
   try {
-    return (localStorage.getItem(ORDER_PANEL_KEY) ?? (window.innerWidth >= 1200 ? '1' : '0')) === '1';
+    const v = localStorage.getItem(RIGHT_PANEL_KEY) ?? (window.innerWidth >= 1200 ? 'watch' : '');
+    return v === 'watch' || v === 'order' ? v : null;
   } catch {
-    return true;
+    return 'watch';
   }
 }
 
-export function setOrderPanel(orderPanel: boolean) {
-  set({ orderPanel, draft: null });
+/** Sağ paneli açar; açık olan panel yeniden istenirse kapatır (TradingView sağ çubuğu gibi). */
+export function toggleRightPanel(p: RightPanel) {
+  const rightPanel = get().rightPanel === p ? null : p;
+  set({ rightPanel, draft: null });
   try {
-    localStorage.setItem(ORDER_PANEL_KEY, orderPanel ? '1' : '0');
+    localStorage.setItem(RIGHT_PANEL_KEY, rightPanel ?? '');
   } catch {
     /* kaydedilemedi */
   }

@@ -662,6 +662,20 @@ figcaption {
 .auth form {
   margin: 1.75rem 0 1.25rem;
 }
+.help {
+  margin-bottom: 1.25rem;
+}
+.help summary {
+  width: fit-content;
+  padding: 0.35rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.help p {
+  margin-top: 0.35rem;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
 .auth main > p:last-child {
   font-size: 0.9375rem;
   color: var(--soft);
@@ -775,6 +789,31 @@ form {
 .form-message.ok {
   color: var(--ink);
 }
+.form-message a {
+  color: var(--ink);
+}
+.field-note {
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.field-note button {
+  padding: 0.35rem 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+[data-length].met {
+  color: var(--gain);
+}
+[data-length].met::after {
+  content: ', tamam';
+}
+.field-note:empty,
 .field-error:empty,
 .form-message:empty {
   display: none;
@@ -872,8 +911,12 @@ form {
   }
   .auth main {
     grid-area: auto;
+    padding-top: 1.25rem;
     border-left: 0;
     border-bottom: 1px solid var(--rule);
+  }
+  .switch {
+    margin-bottom: 1.5rem;
   }
   .auth .brand {
     margin-right: auto;

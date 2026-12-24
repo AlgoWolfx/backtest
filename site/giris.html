@@ -37,19 +37,23 @@
       <form data-action="login" data-then="/panel">
           <div class="field">
             <label for="email">E-posta</label>
-            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+            <input id="email" name="email" type="email" autocomplete="username" enterkeyhint="next" autocapitalize="none" spellcheck="false" required maxlength="254" data-carry />
           </div>
           <div class="field">
             <label for="password">Parola</label>
             <div class="secret">
-              <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+              <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required maxlength="200" />
               <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
             </div>
           </div>
           <p class="form-message" role="alert"></p>
           <button class="button big" type="submit" data-busy="Giriş yapılıyor">Giriş yap</button>
         </form>
-      <p>E-postayla parola sıfırlama henüz yok.</p>
+      <details class="help">
+        <summary>Parolanı mı unuttun?</summary>
+        <p>Önce tarayıcının veya telefonunun kayıtlı parolalarına bak. Bulamazsan kayıtlı e-posta adresinden <a href="mailto:dryigitx.x@gmail.com?subject=GXREPLAY%20parola">bize yaz</a>, parolanı elle yenileyelim. Oturumların silinmez.</p>
+      </details>
+      <p>Bu cihazda girişin 30 gün açık kalır. Ortak bilgisayardaysan işin bitince Hesabım sayfasından çıkış yap.</p>
     </main>
     <aside class="scene">
       <canvas data-live="replay" role="img" aria-label="22 Temmuz 2025, EURUSD 5 dakikalık mumlar tek tek açılıyor. Çizginin sağı henüz açılmadı."></canvas>

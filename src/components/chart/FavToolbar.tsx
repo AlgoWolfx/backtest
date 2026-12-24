@@ -7,6 +7,7 @@ import { useStore } from '../../store';
 import { Icons } from '../common/icons';
 
 const ICONS: Partial<Record<Tool, () => React.JSX.Element>> = {
+  cursor: Icons.cursor,
   trend: Icons.trend,
   ray: Icons.ray,
   hline: Icons.hline,
@@ -19,6 +20,7 @@ const ICONS: Partial<Record<Tool, () => React.JSX.Element>> = {
   measure: Icons.ruler,
 };
 const LABELS: Partial<Record<Tool, string>> = {
+  cursor: 'İmleç (Esc)',
   trend: 'Trend çizgisi (Alt+T)',
   ray: 'Işın (Alt+Y)',
   hline: 'Yatay ışın (Alt+H)',
@@ -38,14 +40,9 @@ export function FavToolbar() {
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
   const [live, setLive] = useState<FavBarPos | null>(null);
 
-  const box = () => {
-    const el = ref.current;
-    const area = el?.parentElement;
-    return el && area ? { el, area } : null;
-  };
   const sizes = () => {
-    const b = box();
-    return b ? { box: { w: b.area.clientWidth, h: b.area.clientHeight }, size: { w: b.el.offsetWidth, h: b.el.offsetHeight } } : null;
+    const el = ref.current;
+    return el ? { box: { w: window.innerWidth, h: window.innerHeight }, size: { w: el.offsetWidth, h: el.offsetHeight } } : null;
   };
 
   // Pencere / düzen küçülünce kayıtlı konum alanın dışında kalmasın.
@@ -64,16 +61,13 @@ export function FavToolbar() {
   if (!visible || !favs.length) return null;
 
   const shown = live ?? pos;
-  const style: React.CSSProperties = shown ? { left: shown.x, top: shown.y } : { left: '50%', top: 14, transform: 'translateX(-50%)' };
 
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    const b = box();
-    if (!b || e.button !== 0) return;
+    if (!ref.current || e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    const areaR = b.area.getBoundingClientRect();
-    const elR = b.el.getBoundingClientRect();
-    drag.current = { sx: e.clientX, sy: e.clientY, ox: elR.left - areaR.left, oy: elR.top - areaR.top };
+    const r = ref.current.getBoundingClientRect();
+    drag.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top };
     setLive({ x: drag.current.ox, y: drag.current.oy });
   };
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -90,7 +84,7 @@ export function FavToolbar() {
   };
 
   return (
-    <div ref={ref} className="favbar" style={style} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} className={`favbar ${shown ? 'free' : ''}`} style={shown ? { left: shown.x, top: shown.y } : undefined} onMouseDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
       <div className="favbar-grip" title="Sürükle: çubuğu taşı · Çift tık: varsayılan konum" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setFavBarPos(null)}>
         <i />
         <i />
@@ -99,7 +93,7 @@ export function FavToolbar() {
         <i />
         <i />
       </div>
-      {favs.map((id) => {
+      {(['cursor', ...favs] as Tool[]).map((id) => {
         const Icon = ICONS[id];
         if (!Icon) return null;
         return (

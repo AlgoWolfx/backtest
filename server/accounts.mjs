@@ -65,6 +65,7 @@ export function openAccounts(file) {
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS logins (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS templates (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user_id, key));
   `);
   db.prepare('DELETE FROM logins WHERE expires < ?').run(Date.now());
   const q = {
@@ -78,6 +79,9 @@ export function openAccounts(file) {
     touch: db.prepare('UPDATE logins SET expires = ? WHERE token = ?'),
     delLogin: db.prepare('DELETE FROM logins WHERE token = ?'),
     delLogins: db.prepare('DELETE FROM logins WHERE user_id = ?'),
+    templates: db.prepare('SELECT key, value FROM templates WHERE user_id = ?'),
+    putTemplate: db.prepare('INSERT INTO templates (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value'),
+    delTemplate: db.prepare('DELETE FROM templates WHERE user_id = ? AND key = ?'),
   };
   // Var olmayan e-postada da aynı süre harcanır: yanıt süresinden hesap olup olmadığı anlaşılmasın.
   const dummy = hashPassword(randomBytes(12).toString('hex'));
@@ -125,6 +129,10 @@ export function openAccounts(file) {
       if (row.expires < now + LOGIN_MS - DAY) q.touch.run(now + LOGIN_MS, sha(token));
       return { id: row.id, email: row.email };
     },
+    /** Kişisel şablonlar: { anahtar: JSON metni }. */
+    templates: (userId) => Object.fromEntries(q.templates.all(userId).map((r) => [r.key, r.value])),
+    putTemplate: (userId, key, value) => q.putTemplate.run(userId, key, value),
+    deleteTemplate: (userId, key) => q.delTemplate.run(userId, key),
     close: () => db.close(),
   };
 }

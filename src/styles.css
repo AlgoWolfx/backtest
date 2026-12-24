@@ -1,14 +1,16 @@
 :root {
-  --bg0: #131722;
-  --bg1: #1e222d;
-  --bg2: #262b38;
-  --bg3: #313746;
-  --border: #3a4052;
-  --text: #e3e6ec;
-  --muted: #9ba1ae;
+  /* TradingView siyah tema: siyah paneller, aralarında koyu gri aralık */
+  --gap: #222222;
+  --bg0: #141414;
+  --bg1: #000000;
+  --bg2: #1f1f1f;
+  --bg3: #303030;
+  --border: #2e2e2e;
+  --text: #dbdbdb;
+  --muted: #929292;
   --blue: #2962ff;
-  --green: #089981;
-  --red: #f23645;
+  --green: #22ab94;
+  --red: #f7525f;
   --orange: #ff9800;
   color-scheme: dark;
 }
@@ -74,55 +76,125 @@ select:focus {
 
 .app {
   display: grid;
-  grid-template-columns: 46px 1fr;
-  grid-template-rows: 46px minmax(0, 1fr) minmax(46px, auto);
+  gap: 4px;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  grid-template-rows: 40px minmax(0, 1fr) auto auto;
   grid-template-areas:
-    'top top'
-    'left chart'
-    'bottom bottom';
+    'top top top'
+    'left chart rail'
+    'left replay rail'
+    'left bottom rail';
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  background: var(--gap);
+  font-family: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
 }
 .app.with-panel {
-  grid-template-rows: 46px minmax(0, 1fr) 260px minmax(46px, auto);
-  grid-template-areas:
-    'top top'
-    'left chart'
-    'left panel'
-    'bottom bottom';
-}
-/* Emir paneli sağda, grafiğin ve işlem tablosunun yanında durur */
-.app.with-order {
-  grid-template-columns: 46px minmax(0, 1fr) 292px;
+  grid-template-rows: 40px minmax(0, 1fr) auto 260px auto;
   grid-template-areas:
     'top top top'
-    'left chart order'
-    'bottom bottom bottom';
+    'left chart rail'
+    'left replay rail'
+    'left panel rail'
+    'left bottom rail';
 }
-.app.with-panel.with-order {
+/* İzleme listesi ya da emir paneli: grafiğin sağında, tam boy */
+.app.with-right {
+  grid-template-columns: 42px minmax(0, 1fr) 284px 42px;
   grid-template-areas:
-    'top top top'
-    'left chart order'
-    'left panel order'
-    'bottom bottom bottom';
+    'top top top top'
+    'left chart right rail'
+    'left replay right rail'
+    'left bottom right rail';
+}
+.app.with-panel.with-right {
+  grid-template-areas:
+    'top top top top'
+    'left chart right rail'
+    'left replay right rail'
+    'left panel right rail'
+    'left bottom right rail';
 }
 
 .topbar {
   grid-area: top;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 4px;
+  padding: 0 8px 0 6px;
   background: var(--bg1);
-  border-bottom: 1px solid var(--border);
   min-width: 0;
 }
+.tsep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--border);
+}
+.home-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0;
+  color: #fff;
+  background: #4a4a8f;
+  border: 0;
+  border-radius: 50%;
+}
+.home-btn:hover {
+  background: #5a5aa6;
+}
 .session-name {
-  font-weight: 600;
-  max-width: 180px;
+  display: grid;
+  max-width: 170px;
+  margin-left: 4px;
+  text-align: center;
+  line-height: 1.15;
+}
+.session-name b {
   overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.session-name span {
+  font-size: 10px;
+  color: #6f94ff;
+}
+.pill-white.btn {
+  height: 28px;
+  margin-left: 4px;
+  padding: 0 14px;
+  font-weight: 600;
+  color: #0f0f0f;
+  background: #fff;
+  border: 0;
+  border-radius: 14px;
+}
+.pill-white.btn:hover,
+.pill-white.btn[aria-pressed='true'] {
+  background: #dbdbdb;
+}
+.chart-type.btn {
+  position: relative;
+}
+.chart-type select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.chart-type:focus-within {
+  outline: 2px solid #7d9fff;
+}
+.app :is(button, summary):focus-visible {
+  outline: 2px solid #7d9fff;
+  outline-offset: -2px;
 }
 
 .lefttools {
@@ -133,7 +205,17 @@ select:focus {
   gap: 2px;
   padding: 6px 0;
   background: var(--bg1);
-  border-right: 1px solid var(--border);
+  border-radius: 0 4px 0 0;
+}
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  background: var(--bg1);
+  border-radius: 4px 0 0 0;
 }
 
 .chart-wrap {
@@ -144,6 +226,8 @@ select:focus {
 .chart {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
 }
 
 .trade-panel {
@@ -151,20 +235,41 @@ select:focus {
   display: flex;
   flex-direction: column;
   background: var(--bg1);
-  border-top: 1px solid var(--border);
+  border-radius: 4px;
   min-height: 0;
 }
 
+.replaybar {
+  grid-area: replay;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: -2px;
+  padding: 5px 10px;
+  min-width: 0;
+  background: var(--bg1);
+  border-radius: 0 0 4px 4px;
+}
 .bottombar {
   grid-area: bottom;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  padding: 5px 10px;
+  gap: 0 12px;
+  min-height: 40px;
+  padding: 0 8px 0 4px;
   min-width: 0;
   background: var(--bg1);
-  border-top: 1px solid var(--border);
+  border-radius: 4px 4px 0 0;
+}
+.chev {
+  display: inline-flex;
+  color: var(--muted);
+  transform: rotate(180deg);
+}
+.chev.up {
+  transform: none;
 }
 
 /* ---------------------------------------------------------------- butonlar */
@@ -179,6 +284,15 @@ select:focus {
   border-radius: 6px;
   background: var(--bg2);
   white-space: nowrap;
+  transition: background-color 0.1s;
+}
+.app .btn:active:not(:disabled),
+.app .tool:active,
+.app .favbar-btn:active {
+  background: #4a4a4a;
+}
+.app .pill-white.btn:active {
+  background: #bdbdbd;
 }
 a.btn {
   color: inherit;
@@ -247,22 +361,18 @@ a.btn {
 
 .tf-group {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--bg0);
-  border-radius: 8px;
 }
 .tf {
+  height: 30px;
+  min-width: 26px;
   border: none;
   background: transparent;
-  border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 14px;
+  color: var(--text);
 }
 .tf:hover {
-  color: var(--text);
   background: var(--bg2);
 }
 .tf.on {
@@ -274,8 +384,24 @@ a.btn {
   position: relative;
 }
 .symbol-btn {
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  min-width: 118px;
+  padding: 0 8px 0 5px;
   font-size: 14px;
+  font-weight: 600;
+  background: #2a2a2a;
+  border: 0;
+  border-radius: 14px;
+}
+.symbol-btn:hover {
+  background: #3d3d3d;
+}
+.symbol-btn > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
 }
 .caret {
   color: var(--muted);
@@ -330,19 +456,25 @@ a.btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: #b2b5be;
+  color: var(--text);
 }
 .tool:hover {
   background: var(--bg2);
 }
+/* Açık anahtarlar beyaz (mıknatıs, kilit...), seçili araç ve panel gri: TradingView siyah tema */
 .tool.on {
-  background: rgba(41, 98, 255, 0.18);
-  color: #5b8cff;
+  color: #0f0f0f;
+  background: #f2f2f2;
+}
+.tool-group .tool.on,
+.rail .tool.on {
+  color: #fff;
+  background: var(--bg3);
 }
 .tool-sep {
   width: 24px;
@@ -359,12 +491,33 @@ a.btn {
   left: 12px;
   z-index: 5;
   pointer-events: none;
-  font-size: 12px;
-  color: var(--muted);
-}
-.legend b {
-  color: var(--text);
   font-size: 13px;
+  color: var(--ink);
+}
+.legend .muted {
+  color: inherit;
+  opacity: 0.85;
+}
+.legend-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.legend-title b {
+  font-size: 15px;
+}
+.legend .trade-btns {
+  gap: 0;
+  width: fit-content;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+.legend .trade-btns span {
+  min-width: 42px;
+  padding: 0 6px;
+  font-size: 11px;
+  text-align: center;
 }
 .legend .ohlc {
   display: flex;
@@ -524,12 +677,24 @@ a.btn {
 }
 .buy,
 .sell {
-  height: 32px;
-  padding: 0 16px;
+  display: grid;
+  align-content: center;
+  min-width: 74px;
+  height: 36px;
+  padding: 0 8px;
   border: none;
-  border-radius: 7px;
-  font-weight: 700;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.2;
   color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.legend .trade-btns b {
+  margin: 0;
+  font-size: 13px;
+}
+:is(.buy, .sell):active {
+  transform: scale(0.97);
 }
 .buy {
   background: var(--blue);
@@ -538,10 +703,10 @@ a.btn {
   background: #1e53e5;
 }
 .sell {
-  background: #e8575f;
+  background: #e02f3e;
 }
 .sell:hover {
-  background: #d9454e;
+  background: #c92635;
 }
 .field {
   display: flex;
@@ -571,9 +736,8 @@ a.btn {
   padding: 0 6px;
   font-size: 12px;
 }
-.bottombar .replay {
+.replaybar .replay {
   flex: 1;
-  justify-content: center;
 }
 /* seans şeridi: çubuğun üstünde ince bir satır */
 .strip {
@@ -754,6 +918,15 @@ tbody tr:hover {
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+/* Açılan pencereler siyah panellerin bir ton üstünde durur */
+.app :is(.modal, .tvd, .objlist, .tool-fly, .lm-pop) {
+  --bg1: #1f1f1f;
+  --bg2: #2e2e2e;
+  --bg3: #3d3d3d;
+  --border: #3d3d3d;
+  --line: #3d3d3d;
+  --muted: #a3a3a3;
 }
 .modal-head,
 .tvd-head {
@@ -1901,8 +2074,8 @@ tbody tr:hover {
   margin: 0 4px;
 }
 .icon-btn.on {
-  background: rgba(41, 98, 255, 0.2);
-  color: #5b8cff;
+  color: #0f0f0f;
+  background: #f2f2f2;
 }
 .forward-menu {
   position: relative;
@@ -2297,57 +2470,55 @@ tbody tr:hover {
   background: rgba(8, 153, 129, 0.15);
   border: 1px solid rgba(8, 153, 129, 0.5);
 }
-/* Üst çubuk dar ekranda taşmasın: hesap göstergeleri daralır, diğerleri sabit kalır */
+/* Üst çubuk dar ekranda taşmasın: önce yazılar, sonra seyrek kullanılanlar gizlenir */
 .topbar > * {
-  flex-shrink: 0;
-}
-.topbar > .account {
   flex-shrink: 0;
 }
 .topbar > .spacer {
   flex: 1 1 0;
   min-width: 0;
 }
-@media (max-width: 1750px) {
+.topbar .btn.ghost {
+  padding: 0 7px;
+}
+@media (max-width: 1500px) {
   .topbar .lbl-optional {
     display: none;
   }
-}
-@media (max-width: 1700px) {
-  .topbar .session-name,
-  .topbar .chart-type-select {
-    display: none;
-  }
-}
-@media (max-width: 1350px) {
-  .topbar .layout-select {
-    display: none;
-  }
-}
-/* Çok dar ekranda seyrek kullanılan zaman dilimleri gizlenir (aktif olan görünür kalır; yazarak seçmek de çalışır) */
-@media (max-width: 1150px) {
-  .topbar .tf-group .tf-minor:not(.on) {
-    display: none;
-  }
-}
-@media (max-width: 1100px) {
-  .topbar {
-    gap: 4px;
-    padding: 0 6px;
-  }
-  .topbar .tf {
-    padding: 4px 6px;
-  }
-  .topbar .source-select {
-    max-width: 104px;
-  }
-}
-@media (max-width: 1500px) {
   .meter-bar {
     width: 36px;
   }
+}
+@media (max-width: 1150px) {
+  .topbar .tf-group .tf-minor:not(.on),
+  .topbar .session-name,
+  .topbar .undo-btn {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .topbar .tsep,
+  .topbar .jump-btn,
+  .topbar .chart-type,
+  .topbar .lm {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  /* telefonda zaman dilimleri yana kayar, emir düğmesi hep görünür */
+  .topbar .tf-group {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar .symbol-btn {
+    min-width: 0;
+  }
+  .topbar .symbol-btn .badge-sym,
+  .topbar .spacer,
   .topbar .btn.ghost {
-    padding: 0 8px;
+    display: none;
   }
 }
 .meters {
@@ -2360,7 +2531,7 @@ tbody tr:hover {
   gap: 14px;
   padding: 5px 10px;
   border-radius: 6px;
-  background: rgba(15, 17, 21, 0.85);
+  background: rgba(15, 15, 15, 0.88);
   border: 1px solid var(--border);
 }
 .meter-text {
@@ -2439,12 +2610,13 @@ tbody tr:hover {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: var(--bg0);
+  background: var(--gap);
 }
 /* Ekranlar yüzdeyle yerleşir (ChartArea); 1px kenarlık ekranlar arası 2px boşluk bırakır */
 .chart-area > .chart-wrap {
   position: absolute;
-  border: 1px solid var(--bg0);
+  border: 1px solid var(--gap);
+  border-radius: 5px;
 }
 .splitter {
   position: absolute;
@@ -2472,6 +2644,7 @@ tbody tr:hover {
   inset: 0;
   pointer-events: none;
   border: 1px solid transparent;
+  border-radius: 4px;
   z-index: 8;
 }
 .chart-wrap.active-pane::after {
@@ -2493,7 +2666,7 @@ tbody tr:hover {
   padding: 0 6px;
   border: none;
   border-radius: 4px;
-  background: rgba(30, 34, 45, 0.7);
+  background: rgba(31, 31, 31, 0.8);
   color: var(--muted);
   font-size: 11px;
 }
@@ -2548,14 +2721,14 @@ tbody tr:hover {
 .sess-name {
   background: var(--bg2, #1a1d23);
   color: inherit;
-  border: 1px solid var(--line, #2a2e39);
+  border: 1px solid var(--line, #3d3d3d);
   border-radius: 5px;
   padding: 3px 6px;
   font: inherit;
   min-width: 0;
 }
 .set-group {
-  border-top: 1px solid var(--line, #2a2e39);
+  border-top: 1px solid var(--line, #3d3d3d);
   padding-top: 6px;
   margin-top: 8px;
 }
@@ -2574,7 +2747,7 @@ tbody tr:hover {
   width: 64px;
   background: var(--bg2, #1a1d23);
   color: inherit;
-  border: 1px solid var(--line, #2a2e39);
+  border: 1px solid var(--line, #3d3d3d);
   border-radius: 5px;
   padding: 3px 6px;
   font: inherit;
@@ -2589,7 +2762,7 @@ tbody tr:hover {
 .sess-row2 input[type='time'] {
   background: var(--bg2, #1a1d23);
   color: inherit;
-  border: 1px solid var(--line, #2a2e39);
+  border: 1px solid var(--line, #3d3d3d);
   border-radius: 5px;
   padding: 2px 4px;
   font: inherit;
@@ -2605,7 +2778,7 @@ tbody tr:hover {
   max-height: calc(100vh - 16px);
   display: flex;
   flex-direction: column;
-  background: #2b3040;
+  background: #1f1f1f;
   color: #f1f3f6;
   border-radius: 6px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -2616,7 +2789,7 @@ tbody tr:hover {
   display: flex;
   gap: 24px;
   padding: 0 20px;
-  border-bottom: 1px solid #4b5263;
+  border-bottom: 1px solid #3d3d3d;
   margin: 0;
 }
 .tvd-tabs button {
@@ -2674,7 +2847,7 @@ tbody tr:hover {
 .tvd-select,
 .tvd-input,
 .tvd-textarea {
-  background: #3a4153;
+  background: #2e2e2e;
   color: inherit;
   border: 1px solid #4a4a4a;
   border-radius: 8px;
@@ -2706,7 +2879,7 @@ tbody tr:hover {
 }
 .tvd-tog,
 .tvd-linebtn {
-  background: #3a4153;
+  background: #2e2e2e;
   color: inherit;
   border: 1px solid #4a4a4a;
   border-radius: 8px;
@@ -2715,7 +2888,7 @@ tbody tr:hover {
   min-width: 34px;
 }
 .tvd-tog.on {
-  background: #4b5263;
+  background: #3d3d3d;
 }
 /* TradingView alt çubuk: 16/20 px boşluk, 34 px düğmeler, aralarında 12 px */
 .tvd-foot {
@@ -2754,7 +2927,7 @@ tbody tr:hover {
   bottom: 40px;
   left: 0;
   min-width: 210px;
-  background: #353c4d;
+  background: #2e2e2e;
   border: 1px solid #444;
   border-radius: 8px;
   padding: 4px;
@@ -2772,7 +2945,7 @@ tbody tr:hover {
   cursor: pointer;
 }
 .tvd-menuitem:hover {
-  background: #4b5263;
+  background: #3d3d3d;
 }
 .tvd-menu.down {
   bottom: auto;
@@ -2821,7 +2994,7 @@ tbody tr:hover {
   top: 40px;
   left: 0;
   z-index: 80;
-  background: #353c4d;
+  background: #2e2e2e;
   border: 1px solid #444;
   border-radius: 10px;
   padding: 10px;
@@ -2859,7 +3032,7 @@ tbody tr:hover {
 .dt-select {
   background: var(--bg2, #1a1d23);
   color: inherit;
-  border: 1px solid var(--line, #2a2e39);
+  border: 1px solid var(--line, #3d3d3d);
   border-radius: 6px;
   padding: 3px 4px;
   font: inherit;
@@ -3366,8 +3539,11 @@ tbody tr:hover {
   background: var(--bg3);
 }
 .tool-fly-item.on {
-  color: #5b8cff;
-  background: rgba(41, 98, 255, 0.18);
+  color: #0f0f0f;
+  background: #f2f2f2;
+}
+.tool-fly-item.on kbd {
+  color: #45484d;
 }
 .tool-fly-item span {
   flex: 1;
@@ -3380,17 +3556,20 @@ tbody tr:hover {
 
 /* ---------------------------------------------------------------- grafik üstü favori araç çubuğu */
 .favbar {
-  position: absolute;
-  z-index: 40;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 5px 8px 5px 4px;
-  background: var(--bg1);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  margin-left: auto;
+  padding: 2px 4px;
   user-select: none;
+}
+/* tutamaçtan sürüklenince alt çubuktan ayrılır */
+.favbar.free {
+  position: fixed;
+  z-index: 40;
+  background: var(--bg2);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 .favbar-grip {
   display: grid;
@@ -3425,8 +3604,8 @@ tbody tr:hover {
   background: var(--bg3);
 }
 .favbar-btn.on {
-  color: #5b8cff;
-  background: rgba(41, 98, 255, 0.18);
+  color: #0f0f0f;
+  background: #f2f2f2;
 }
 .tool-fly-star {
   padding: 0 2px;
@@ -3703,7 +3882,7 @@ tbody tr:hover {
 }
 .tpl-row:hover,
 .tpl-row:focus-visible {
-  background: #4b5263;
+  background: #3d3d3d;
   outline: none;
 }
 .tpl-prev {
@@ -3759,12 +3938,12 @@ tbody tr:hover {
 /* ---------------------------------------------------------------- emir paneli */
 
 .order-panel {
-  grid-area: order;
+  grid-area: right;
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--bg1);
-  border-left: 1px solid var(--border);
+  border-radius: 4px 4px 0 0;
   font-variant-numeric: tabular-nums;
 }
 .op-head {
@@ -4051,8 +4230,16 @@ tbody tr:hover {
   accent-color: var(--blue);
 }
 
-.app.with-order .toast {
-  right: 306px;
+.app .toast {
+  bottom: 124px; /* oynatma düğmelerini örtmesin */
+}
+.app.with-right .toast {
+  right: 340px;
+}
+@media (max-width: 900px) {
+  .app.with-right .toast {
+    right: 16px;
+  }
 }
 .op-trades {
   flex-shrink: 0;
@@ -4193,18 +4380,282 @@ tbody tr:hover {
 }
 
 @media (max-width: 900px) {
-  .app.with-order,
-  .app.with-panel.with-order {
-    grid-template-columns: 46px minmax(0, 1fr) 0;
+  .app.with-right,
+  .app.with-panel.with-right {
+    grid-template-columns: 42px minmax(0, 1fr) 0 42px;
   }
-  .order-panel {
+  .order-panel,
+  .watch {
     z-index: 30;
     width: min(292px, 100vw);
-    margin-left: calc(-1 * min(292px, 100vw));
+    margin-left: calc(-1 * min(292px, 100vw) - 4px);
+  }
+}
+@media (max-width: 700px) {
+  .app,
+  .app.with-right,
+  .app.with-panel.with-right {
+    grid-template-columns: 42px minmax(0, 1fr) 0 0;
+    column-gap: 2px;
+  }
+  .rail {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .order-panel button {
     transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- izleme listesi ve sembol kartı */
+
+.badge-sym {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #fff;
+  border-radius: 50%;
+}
+.badge-sym svg {
+  position: absolute;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+}
+.badge-sym svg:first-child {
+  top: 0;
+  right: 0;
+}
+.badge-sym svg:last-child {
+  bottom: 0;
+  left: 0;
+  box-shadow: 0 0 0 1px #000;
+}
+
+.watch {
+  grid-area: right;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg1);
+  border-radius: 4px 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.watch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 44px;
+  padding: 0 6px 0 14px;
+}
+.watch-head b {
+  font-size: 14px;
+}
+.watch-list {
+  flex: 1 1 auto;
+  min-height: 90px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wl-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #1c1c1c;
+}
+.wl-row span:nth-child(2) {
+  text-align: left;
+}
+.wl-cols {
+  flex: none;
+  height: 28px;
+  color: var(--muted);
+}
+.wl-cols span:first-child {
+  grid-column: 1 / 3;
+  text-align: left;
+}
+.wl-cols span:nth-child(2) {
+  text-align: right;
+}
+button.wl-row:hover:enabled {
+  background: var(--bg2);
+}
+button.wl-row:active:enabled {
+  background: var(--bg3);
+}
+button.wl-row.on {
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px #8c8c8c;
+}
+button.wl-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* replay ile akmayan satır: önceki günün kapanışı */
+.wl-row.idle > span:nth-child(n + 3) {
+  opacity: 0.62;
+}
+.watch-list summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+  list-style: none;
+  border-bottom: 1px solid #1c1c1c;
+  cursor: pointer;
+}
+.watch-list summary::-webkit-details-marker {
+  display: none;
+}
+.watch-list summary:hover {
+  color: var(--text);
+}
+.watch-list details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+
+.wl-card {
+  flex: none;
+  padding: 14px 14px 16px;
+  border-top: 4px solid var(--gap);
+}
+.wl-card header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wl-card header .badge-sym {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.wl-card header div {
+  display: grid;
+  line-height: 1.3;
+}
+.wl-card header b {
+  font-size: 16px;
+}
+.wl-card header span {
+  font-size: 12px;
+}
+.wl-card p {
+  margin: 0;
+}
+.wl-tags {
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 8px;
+  font-size: 12px;
+}
+.wl-tags span {
+  padding: 1px 8px;
+  background: #2e2e2e;
+  border-radius: 9px;
+}
+.wl-tags .open {
+  color: #42bda8;
+  background: #082621;
+}
+.wl-price {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wl-price b {
+  font-size: 25px;
+  letter-spacing: -0.01em;
+}
+.wl-price small {
+  font-size: 11px;
+}
+.wl-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.wl-range {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+.wl-range > div {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 4px;
+  background: var(--bg3);
+  border-radius: 2px;
+}
+.wl-range i {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 10px;
+  margin-left: -1.5px;
+  background: var(--text);
+  border-radius: 2px;
+}
+.wl-range span:nth-child(3) {
+  color: var(--muted);
+}
+.wl-range span:last-child {
+  text-align: right;
+}
+.wl-session {
+  margin-top: 14px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: #241b33;
+  border-radius: 8px;
+}
+.wl-session b {
+  color: #b39ddb;
+}
+.wl-session button {
+  margin-top: 6px;
+  padding: 0;
+  color: #a99fba;
+  background: none;
+  border: 0;
+}
+.wl-session button:hover {
+  color: var(--text);
+}
+/* alçak ekranda liste yer bulsun: kartın ayrıntıları gizlenir */
+@media (max-height: 780px) {
+  .wl-range,
+  .wl-tags {
+    display: none;
+  }
+  .wl-card header {
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 640px) {
+  .wl-session {
+    display: none;
   }
 }

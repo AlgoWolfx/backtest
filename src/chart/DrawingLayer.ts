@@ -200,7 +200,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const trades = new Map(st.session.trades.map((t) => [t.id, t]));
     target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
       this.width = mediaSize.width;
-      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
       ctx.textBaseline = 'middle';
       for (const d of drawings) {
         if (d.hidden || d.hiddenTfs?.includes(this.c.tf)) continue; // gizlenmiş (liste) veya bu zaman diliminde gizli
@@ -283,9 +283,11 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
               ctx.lineWidth = mw;
               ctx.setLineDash(d.midStyle ? dashOf(d.midStyle, mw) : [5, 4]);
               ctx.beginPath();
-              ctx.moveTo(left, ym);
-              ctx.lineTo(right, ym);
-              ctx.stroke(); // orta çizgide fiyat etiketi yok (kullanıcı isteği: ekran kirliliği)
+              // Etiket çizginin üstündeyse çizgi yazıya gelince durur (TradingView gibi)
+              const gap = d.text && (d.vAlign ?? 'middle') === 'middle' && d.hAlign !== 'center' ? this.rectTextWidth(ctx, d) + 10 : 0;
+              ctx.moveTo(d.hAlign === 'left' ? left + gap : left, ym);
+              ctx.lineTo(d.hAlign === 'left' ? right : right - gap, ym);
+              if (gap < right - left) ctx.stroke(); // orta çizgide fiyat etiketi yok (kullanıcı isteği: ekran kirliliği)
             }
             ctx.setLineDash([]);
             if (d.text) this.drawRectText(ctx, d, left, right, Math.min(y1, y2), Math.max(y1, y2));
@@ -398,7 +400,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private measureCtx: CanvasRenderingContext2D | null = null;
 
   private fontOf(size: number, bold?: boolean, italic?: boolean) {
-    return `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    return `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif`;
   }
 
   /** Metin notunun ekrandaki kutusu: noktanın sağında, dikeyde ortalı (isabet testi ve çizim ortak kullanır). */
@@ -453,25 +455,39 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     lines.forEach((ln, i) => ctx.fillText(ln, x + (left ? -6 : 6), y0 + lh * (i + 0.5)));
   }
 
-  /** Dikdörtgenin içindeki metin (TradingView "Metin" sekmesi): renk, boyut, kalın/italik, dikey ve yatay hizalama. */
+  private rectFont(d: Rect) {
+    return `${d.italic ? 'italic ' : ''}${d.bold ? 'bold ' : ''}${d.textSize ?? 14}px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif`;
+  }
+
+  private rectTextWidth(ctx: CanvasRenderingContext2D, d: Rect) {
+    ctx.save();
+    ctx.font = this.rectFont(d);
+    const w = Math.max(...d.text!.split('\n').map((ln) => ctx.measureText(ln).width));
+    ctx.restore();
+    return w;
+  }
+
+  /** Dikdörtgenin metni (TradingView "Metin" sekmesi): üst = kutunun üstünde, orta = içinde, alt = kutunun altında. */
   private drawRectText(ctx: CanvasRenderingContext2D, d: Rect, left: number, right: number, top: number, bottom: number) {
     const size = d.textSize ?? 14;
     ctx.save();
-    ctx.font = `${d.italic ? 'italic ' : ''}${d.bold ? 'bold ' : ''}${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = this.rectFont(d);
     ctx.fillStyle = d.textColor ?? '#ffffff';
     ctx.textBaseline = 'middle';
     const h = d.hAlign ?? 'right';
     ctx.textAlign = h;
-    const pad = 6;
+    const v = d.vAlign ?? 'middle';
+    const pad = v === 'middle' ? 6 : 0;
     const x = h === 'left' ? left + pad : h === 'right' ? right - pad : (left + right) / 2;
     const lines = d.text!.split('\n');
     const lh = size * 1.25;
     const total = lines.length * lh;
-    const v = d.vAlign ?? 'middle';
-    const y0 = v === 'top' ? top + pad : v === 'bottom' ? bottom - pad - total : (top + bottom) / 2 - total / 2;
-    ctx.beginPath();
-    ctx.rect(Math.max(left, 0), top, Math.min(right, this.width + 2) - Math.max(left, 0), bottom - top);
-    ctx.clip();
+    const y0 = v === 'top' ? top - total - 3 : v === 'bottom' ? bottom + 3 : (top + bottom) / 2 - total / 2;
+    if (v === 'middle') {
+      ctx.beginPath();
+      ctx.rect(Math.max(left, 0), top, Math.min(right, this.width + 2) - Math.max(left, 0), bottom - top);
+      ctx.clip();
+    }
     lines.forEach((ln, i) => ctx.fillText(ln, Math.min(Math.max(x, 0), this.width - 2), y0 + lh * (i + 0.5)));
     ctx.restore();
   }
@@ -568,7 +584,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private drawLineText(ctx: CanvasRenderingContext2D, d: LineText & { color: string }, xa: number, ya: number, xb: number, yb: number, defaultH: TextHAlign) {
     const size = d.textSize ?? 12;
     ctx.save();
-    ctx.font = `${d.italic ? 'italic ' : ''}${d.bold ? 'bold ' : ''}${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `${d.italic ? 'italic ' : ''}${d.bold ? 'bold ' : ''}${size}px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif`;
     ctx.fillStyle = d.textColor ?? d.color;
     ctx.textBaseline = 'middle';
     const h = d.hAlign ?? defaultH;

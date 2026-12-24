@@ -1,36 +1,35 @@
-import { cancelTicket, marketOrder, startTicket, useStore } from '../../store';
-import { SessionStrip } from '../replay/SessionStrip';
+import { useStore } from '../../store';
+import { FavToolbar } from '../chart/FavToolbar';
+import { Icons } from '../common/icons';
 import { ReplayClock, ReplayControls } from '../replay/ReplayControls';
+import { SessionStrip } from '../replay/SessionStrip';
+import { AccountInfo } from './AccountMeters';
 
-/** Replay kumandası. Emir paneli kapalıyken Buy / Sell burada durur (son seçilen emir tipi ve boyutla). */
-export function BottomBar() {
-  const orderPanel = useStore((s) => s.orderPanel);
+/** Grafiğin hemen altındaki satır (TradingView'de tarih aralığı çubuğu): seans şeridi, replay kumandası, saat. */
+export function ReplayBar() {
   return (
-    <footer className="bottombar">
+    <div className="replaybar">
       <SessionStrip />
-      {!orderPanel && <QuickOrder />}
       <ReplayControls />
       <ReplayClock />
-    </footer>
+    </div>
   );
 }
 
-function QuickOrder() {
-  const kind = useStore((s) => s.orderKind);
-  const ticket = useStore((s) => s.ticket);
-  const order = (side: 'long' | 'short', quick: boolean) => {
-    if (quick) return marketOrder(side);
-    if (ticket && ticket.side === side && ticket.kind === kind) return cancelTicket();
-    startTicket(side);
-  };
+/** En alttaki hesap çubuğu: işlem tablosunu açar; favori araçlar taşınmadıysa sağ ucunda durur. */
+export function BottomBar() {
+  const panelOpen = useStore((s) => s.panelOpen);
+  const active = useStore((s) => s.session?.trades.filter((t) => t.status === 'open' || t.status === 'pending').length ?? 0);
   return (
-    <div className="trade-btns">
-      <button className={`sell ${ticket?.side === 'short' ? 'armed' : ''}`} onClick={(e) => order('short', e.shiftKey)} title="Sell: grafikte SL ve TP noktalarını seç (Shift+tık: ATR'ye göre hızlı emir)">
-        Sell
+    <footer className="bottombar">
+      <button className="btn ghost" aria-expanded={panelOpen} onClick={() => useStore.setState({ panelOpen: !panelOpen })} title="İşlem tablosunu aç / kapat">
+        İşlemler{active ? <span className="badge">{active}</span> : null}
+        <span className={`chev ${panelOpen ? 'up' : ''}`}>
+          <Icons.chevron />
+        </span>
       </button>
-      <button className={`buy ${ticket?.side === 'long' ? 'armed' : ''}`} onClick={(e) => order('long', e.shiftKey)} title="Buy: grafikte SL ve TP noktalarını seç (Shift+tık: ATR'ye göre hızlı emir)">
-        Buy
-      </button>
-    </div>
+      <AccountInfo />
+      <FavToolbar />
+    </footer>
   );
 }

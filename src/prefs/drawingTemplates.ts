@@ -1,8 +1,9 @@
 // TradingView "Şablon" menüsünün karşılığı: her çizim türü için stilleri varsayılan olarak kaydetme / uygulama.
-// Yalnızca stil alanları saklanır (koordinatlar, metin ve görünürlük şablona girmez); tarayıcıda saklanır.
+// Yalnızca stil alanları saklanır (koordinatlar, metin ve görünürlük şablona girmez).
 
 import { hexToRgba } from '../chart/drawUtil';
 import type { Drawing, FibLevel, Rect } from '../core/types';
+import { getTemplate, putTemplate } from './templateStore';
 
 type TemplateType = 'rect' | 'trend' | 'hline' | 'vline' | 'text' | 'fib' | 'long' | 'short';
 
@@ -68,7 +69,7 @@ export function factoryReset(type: TemplateType, fibLevels: FibLevel[]): Record<
 
 export function loadTemplate(type: TemplateType): DrawingTemplate {
   try {
-    const raw = localStorage.getItem(keyOf(type));
+    const raw = getTemplate(keyOf(type));
     if (raw) {
       const o = JSON.parse(raw) as Record<string, unknown>;
       const out: DrawingTemplate = {};
@@ -83,7 +84,7 @@ export function loadTemplate(type: TemplateType): DrawingTemplate {
 
 export function saveTemplate(type: TemplateType, t: DrawingTemplate) {
   try {
-    localStorage.setItem(keyOf(type), JSON.stringify(t));
+    putTemplate(keyOf(type), JSON.stringify(t));
   } catch {
     /* kaydedilemedi */
   }
@@ -91,7 +92,7 @@ export function saveTemplate(type: TemplateType, t: DrawingTemplate) {
 
 export function clearTemplate(type: TemplateType) {
   try {
-    localStorage.removeItem(keyOf(type));
+    putTemplate(keyOf(type), null);
   } catch {
     /* yok */
   }
@@ -105,7 +106,7 @@ export const saveRectTemplate = (t: RectTemplate) => saveTemplate('rect', t as D
 export const clearRectTemplate = () => clearTemplate('rect');
 
 // ---- Adlı şablonlar (TradingView "Şablonu farklı kaydet…"): stil + etiket metni, tür başına birden çok.
-// Liste hazır ICT / SMC şablonlarıyla başlar, sonra tamamen kullanıcınındır (değiştir / üzerine yaz / sil); tarayıcıda saklanır.
+// Liste hazır ICT / SMC şablonlarıyla başlar, sonra tamamen kullanıcınındır (değiştir / üzerine yaz / sil); templateStore'da saklanır.
 
 export interface NamedTemplate {
   name: string;
@@ -143,6 +144,16 @@ const zone = (name: string, color: string, alpha = 0.18, midline = true): NamedT
   },
 });
 
+/** Kullanıcının TradingView bölgeleri: kenarsız dolgu, siyah kesikli orta çizgi ve siyah etiket (boşluklarda çizginin ucunda, bloklarda kutunun üstünde). */
+const tvZone = (name: string, color: string, alpha: number, label: 'middle' | 'top'): NamedTemplate => ({
+  name,
+  style: {
+    color, width: 1, borderOn: false, fillColor: color, fillAlpha: alpha, fillOn: true, fill: hexToRgba(color, alpha),
+    midline: true, midColor: '#000000', midStyle: 'dashed', midWidth: 1,
+    text: name, textColor: '#000000', textSize: 12, bold: true, hAlign: 'right', vAlign: label,
+  },
+});
+
 const STRUCTURE = [st('MSS', '#ff9800'), st('CHoCH', '#e91e63'), st('BOS', '#2962ff'), st('CISD', '#9c27b0')];
 
 export const BUILTIN_TEMPLATES: Partial<Record<TemplateType, NamedTemplate[]>> = {
@@ -154,8 +165,9 @@ export const BUILTIN_TEMPLATES: Partial<Record<TemplateType, NamedTemplate[]>> =
   ],
   trend: STRUCTURE,
   rect: [
-    zone('Bull OB', LOW), zone('Bear OB', HIGH), zone('BISI', '#00bcd4'), zone('SIBI', '#e91e63'),
-    zone('Bull Breaker', '#2962ff'), zone('Bear Breaker', '#ff9800'), zone('IFVG', '#9c27b0'), zone('BPR', '#787b86'),
+    tvZone('BISI', '#4dd0e1', 0.17, 'middle'), tvZone('SIBI', '#f23645', 0.07, 'middle'), tvZone('IFVG', '#c2185b', 0.07, 'middle'), tvZone("1'st Presented", '#f57c00', 0.09, 'middle'),
+    tvZone('Order Block', '#ffee58', 0.17, 'top'), tvZone('Algo OB', '#673ab7', 0.17, 'top'), tvZone('Mitigation Block', '#000000', 0.17, 'top'), tvZone('Breaker Block', '#000000', 0.17, 'top'),
+    zone('Bull OB', LOW), zone('Bear OB', HIGH), zone('Bull Breaker', '#2962ff'), zone('Bear Breaker', '#ff9800'), zone('BPR', '#787b86'),
     zone('Premium', HIGH, 0.08, false), zone('Discount', LOW, 0.08, false),
   ],
 };
@@ -179,12 +191,17 @@ export const TEMPLATE_INFO: Record<string, { group: string; desc: string }> = {
   CHoCH: { group: 'Piyasa yapısı', desc: 'Change of character: karakter değişimi' },
   BOS: { group: 'Piyasa yapısı', desc: 'Break of structure: yapı kırılımı' },
   CISD: { group: 'Piyasa yapısı', desc: 'Change in state of delivery' },
+  'Order Block': { group: 'Order block / breaker', desc: 'Order block' },
+  'Algo OB': { group: 'Order block / breaker', desc: 'Algoritmik order block' },
+  'Mitigation Block': { group: 'Order block / breaker', desc: 'Mitigation block' },
+  'Breaker Block': { group: 'Order block / breaker', desc: 'Breaker block' },
   'Bull OB': { group: 'Order block / breaker', desc: 'Boğa order block' },
   'Bear OB': { group: 'Order block / breaker', desc: 'Ayı order block' },
   'Bull Breaker': { group: 'Order block / breaker', desc: 'Boğa breaker block' },
   'Bear Breaker': { group: 'Order block / breaker', desc: 'Ayı breaker block' },
   BISI: { group: 'Fair value gap', desc: 'Boğa FVG (buy-side imbalance)' },
   SIBI: { group: 'Fair value gap', desc: 'Ayı FVG (sell-side imbalance)' },
+  "1'st Presented": { group: 'Fair value gap', desc: 'Seansta ilk oluşan FVG (first presented)' },
   IFVG: { group: 'Fair value gap', desc: 'Ters çevrilmiş (inverse) FVG' },
   BPR: { group: 'Fair value gap', desc: 'Balanced price range: üst üste binen FVG’ler' },
   Premium: { group: 'Dealing range', desc: 'Aralığın üst yarısı: satış bölgesi' },
@@ -243,7 +260,7 @@ function migrateNames(list: NamedTemplate[]): NamedTemplate[] {
 export function loadNamed(type: TemplateType): NamedTemplate[] {
   const builtins = () => structuredClone(BUILTIN_TEMPLATES[type] ?? []);
   try {
-    const raw = localStorage.getItem(namedKey(type));
+    const raw = getTemplate(namedKey(type));
     if (raw == null) return builtins();
     const v = JSON.parse(raw);
     return Array.isArray(v) ? migrateNames(v.filter((t) => t && typeof t.name === 'string' && t.style && typeof t.style === 'object')) : builtins();
@@ -254,7 +271,7 @@ export function loadNamed(type: TemplateType): NamedTemplate[] {
 
 function writeNamed(type: TemplateType, list: NamedTemplate[]) {
   try {
-    localStorage.setItem(namedKey(type), JSON.stringify(list));
+    putTemplate(namedKey(type), JSON.stringify(list));
   } catch {
     /* kaydedilemedi */
   }

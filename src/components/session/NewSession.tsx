@@ -4,11 +4,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tradingDay } from '../../../shared/nytime.js';
 import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, validateRules, type AccountRules } from '../../core/account';
-import { closedDays, type Day } from '../../core/preview';
+import { closedDays } from '../../core/preview';
 import { TIMEFRAMES, type TF } from '../../core/timeframes';
-import type { SymbolInfo } from '../../core/data';
 import { fmtDay, fmtMoney } from '../../lib/format';
 import { randomTradingDay } from '../../lib/randomDay';
+import { useDaily } from '../../lib/useDaily';
 import { createSession, useStore } from '../../store';
 import { Icons } from '../common/icons';
 import { fromNyInputs } from '../replay/JumpDialog';
@@ -19,22 +19,6 @@ import { SetupChart } from './SetupChart';
 const START_TFS = TIMEFRAMES.filter((t) => t.seconds <= 4 * 3600);
 const RISKS = [0.25, 0.5, 1, 2];
 const isoDay = (day: number) => new Date(day * 86400_000).toISOString().slice(0, 10);
-
-/** Tüm paritelerin günlük mumları; ekran ilk kez açılınca bir defa indirilir. */
-function useDaily(symbols: SymbolInfo[], active: boolean) {
-  const [daily, setDaily] = useState<Record<string, Day[] | null>>({});
-  const asked = useRef(false);
-  useEffect(() => {
-    if (!active || asked.current || !symbols.length) return;
-    asked.current = true;
-    for (const s of symbols)
-      fetch(`/api/daily/${s.id}?v=${encodeURIComponent(s.meta?.builtAt ?? '')}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null)
-        .then((d: Day[] | null) => setDaily((all) => ({ ...all, [s.id]: d })));
-  }, [symbols, active]);
-  return daily;
-}
 
 export function NewSession({ active }: { active: boolean }) {
   const all = useStore((s) => s.symbols);
