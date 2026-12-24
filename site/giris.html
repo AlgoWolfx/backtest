@@ -9,17 +9,18 @@
     <meta property="og:description" content="Hesabına gir, oturumlarına devam et." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
-    <meta name="theme-color" content="#c3c6cb" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e12'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%232962ff' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f1216'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%237d9fff' stroke-width='3' stroke-linecap='round'/></svg>" />
     <link rel="stylesheet" href="/site/site.css" />
     <script type="module" src="/site/forms.ts"></script>
+    <script type="module" src="/site/live.ts"></script>
   </head>
-  <body class="account">
+  <body class="auth">
       <header class="top">
         <a class="brand" href="/">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="6" fill="#0c0e12" />
-            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#5b86ff" stroke-width="3" stroke-linecap="round" />
+            <rect width="32" height="32" rx="8" fill="#0f1216" />
+            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
           </svg>
           GXREPLAY
         </a>
@@ -27,6 +28,7 @@
       </header>
       <main>
         <h1>Giriş yap</h1>
+        <p class="lead">Oturumların bıraktığın mumda duruyor.</p>
         <form data-action="login" data-then="/panel">
           <div class="field">
             <label for="email">E-posta</label>
@@ -34,13 +36,19 @@
           </div>
           <div class="field">
             <label for="password">Parola</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+            <div class="secret">
+              <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+              <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
+            </div>
           </div>
-          <label class="show"><input type="checkbox" /> Parolayı göster</label>
           <p class="form-message" role="alert"></p>
-          <button class="button big" type="submit">Giriş yap</button>
+          <button class="button big" type="submit" data-busy="Giriş yapılıyor">Giriş yap</button>
         </form>
         <p>Hesabın yok mu? <a href="/kayit">Ücretsiz kayıt ol</a></p>
       </main>
+      <aside class="scene">
+        <canvas data-live="replay" role="img" aria-label="EURUSD 5 dakikalık mumlar tek tek açılıyor"></canvas>
+        <p>22 Temmuz 2025, EURUSD. Çizginin sağını panelde de göremezsin.</p>
+      </aside>
   </body>
 </html>

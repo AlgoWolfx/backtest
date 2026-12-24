@@ -16,8 +16,8 @@ const bars = data.bars as Bar[];
 const PIP = 10; // fiyatlar 5 basamaklı tam sayı
 const STOP = 10 * PIP;
 const TARGET = 2 * STOP;
-const BLUE = '#2962ff';
-const INK = '#0c0e12';
+const BLUE = '#2b5bd7';
+const INK = '#0f1216';
 
 const canvas = document.querySelector<HTMLCanvasElement>('.replay canvas')!;
 const status = document.querySelector<HTMLElement>('.replay-status')!;
@@ -64,8 +64,8 @@ const lo = new Spring(0);
 
 const layout = () => {
   const w = canvas.clientWidth;
-  const narrow = w < 800;
-  return { w, h: canvas.clientHeight, line: w * (narrow ? 0.78 : 0.66), step: narrow ? 8 : Math.max(9, Math.min(14, w / 105)) };
+  const narrow = w < 560;
+  return { w, h: canvas.clientHeight, line: Math.round(w * (narrow ? 0.76 : 0.68)), step: narrow ? 8 : Math.max(9, Math.min(13, w / 80)) };
 };
 
 function aim() {
@@ -92,6 +92,8 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#eceff3'; // açılmamış taraf
+  ctx.fillRect(line, 0, w - line, h);
   const y = (v: number) => 34 + ((hi.x - v) / (hi.x - lo.x || 1)) * (h - 58);
   const x = (i: number) => line - (scroll.x - i) * step;
   ctx.font = '550 13px Archivo, sans-serif';
@@ -109,8 +111,8 @@ function draw() {
       ctx.fillRect(x0, Math.min(y(box.entry), y(to)), x1 - x0, Math.abs(y(to) - y(box.entry)));
     };
     if (x1 > x0) {
-      zone(target, 'rgb(41 98 255 / 0.17)');
-      zone(stop, 'rgb(12 14 18 / 0.14)');
+      zone(target, 'rgb(43 91 215 / 0.16)');
+      zone(stop, 'rgb(15 18 22 / 0.12)');
       ctx.fillStyle = INK;
       for (const [v, label] of [
         [target, 'Hedef'],
@@ -118,12 +120,12 @@ function draw() {
         [stop, 'Stop'],
       ] as const) {
         ctx.fillRect(x0, Math.round(y(v)), x1 - x0, 1);
-        if (!box.closed) ctx.fillText(w < 800 ? label : `${label} ${price(v)}`, line + 14, y(v) + (v === Math.min(target, stop) ? -12 : 12));
+        if (!box.closed) ctx.fillText(w < 560 ? label : `${label} ${price(v)}`, line + 14, y(v) + (v === Math.min(target, stop) ? -12 : 12));
       }
     }
     if (box.closed) {
-      ctx.fillStyle = box.closed.r > 0 ? '#1f54e6' : INK;
-      ctx.font = `680 ${w < 800 ? 20 : 64}px Archivo, sans-serif`;
+      ctx.fillStyle = box.closed.r > 0 ? BLUE : INK;
+      ctx.font = `680 ${w < 560 ? 20 : 56}px Archivo, sans-serif`;
       ctx.fillText(rText(box.closed.r), line + 14, h / 2);
       ctx.font = '550 13px Archivo, sans-serif';
     }

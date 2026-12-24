@@ -9,23 +9,24 @@
     <meta property="og:description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
-    <meta name="theme-color" content="#c3c6cb" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e12'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%232962ff' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f1216'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%237d9fff' stroke-width='3' stroke-linecap='round'/></svg>" />
     <link rel="stylesheet" href="/site/site.css" />
     <script type="module" src="/site/demo.ts"></script>
+    <script type="module" src="/site/live.ts"></script>
   </head>
   <body>
     <a class="skip" href="#panel">İçeriğe geç</a>
-    <div class="hero">
       <header class="top">
         <a class="brand" href="/">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="6" fill="#0c0e12" />
-            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#5b86ff" stroke-width="3" stroke-linecap="round" />
+            <rect width="32" height="32" rx="8" fill="#0f1216" />
+            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
           </svg>
           GXREPLAY
         </a>
         <nav class="links" aria-label="Sayfa bölümleri">
+          <a href="#panel">Panel</a>
           <a href="#ozellikler">Özellikler</a>
           <a href="#veri">Veri</a>
           <a href="#sorular">Sorular</a>
@@ -33,80 +34,95 @@
         <a href="/giris">Giriş yap</a>
         <a class="button dark" href="/kayit">Kayıt ol</a>
       </header>
-      <div class="hero-text">
-        <h1>Sonraki mumu görmeden karar ver.</h1>
+      <div class="hero">
         <div class="hero-side">
+          <h1>Sonraki mumu görmeden karar ver.</h1>
           <p>Geçmiş bir güne dön, mumları tek tek aç, emrini gir. Gerçek 1 dakikalık veriyle, tarayıcında, ücretsiz.</p>
           <a class="button big" href="/kayit">Ücretsiz kayıt ol</a>
         </div>
-      </div>
-      <section class="replay" aria-label="Deneme replay">
-        <div class="replay-chart">
-          <canvas role="img" aria-label="22 Temmuz 2025, New York seansı, EURUSD 5 dakikalık mumlar. Çizginin sağındaki mumlar henüz açılmadı."></canvas>
-        </div>
-        <div class="replay-bar">
-          <button class="button dark" type="button" data-next>Sonraki mum</button>
-          <button class="button plain" type="button" data-side="long">Al</button>
-          <button class="button plain" type="button" data-side="short">Sat</button>
-          <button class="button plain" type="button" data-again hidden>Baştan al</button>
+        <section class="replay" aria-label="Deneme replay">
+          <div class="replay-head">
+            <b>EURUSD</b>
+            <span>5 dakikalık, 22 Temmuz 2025</span>
+            <button class="again" type="button" data-again hidden>Baştan al</button>
+          </div>
+          <div class="replay-chart">
+            <canvas role="img" aria-label="22 Temmuz 2025, New York seansı, EURUSD 5 dakikalık mumlar. Çizginin sağındaki mumlar henüz açılmadı."></canvas>
+          </div>
           <p class="replay-status" role="status">Pozisyon yok. Al, sat ya da bekle.</p>
-        </div>
-        <p class="replay-about">EURUSD 5 dakikalık, 22 Temmuz 2025. Örnek için seçilmiş gerçek bir gün; stop 10, hedef 20 pip, spread yok. Panelde hepsini sen belirlersin.</p>
-      </section>
-    </div>
+          <div class="replay-bar">
+            <button class="button plain" type="button" data-side="short">Sat</button>
+            <button class="button" type="button" data-side="long">Al</button>
+            <button class="button dark" type="button" data-next>Sonraki mum</button>
+          </div>
+          <p class="replay-about">Örnek için seçilmiş gerçek bir gün. Stop 10, hedef 20 pip, spread yok; panelde hepsini sen belirlersin.</p>
+        </section>
+      </div>
 
     <main>
       <section class="band" id="panel">
         <h2>Alıştığın grafik, saati senin elinde.</h2>
         <p class="lead">Tarihi ve New York saatini seç, oradan başla. Mum mum ilerle, oynat ya da sıradaki seansa atla.</p>
-        <figure class="shot">
-          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, seans kutuları ve kârda açık bir long işlem" loading="lazy" />
+        <figure class="shot stage">
+          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, sağda emir paneli ve kârda açık bir long işlem" loading="lazy" />
           <figcaption>Yukarıdaki denemenin aynı günü, panelde.</figcaption>
         </figure>
       </section>
 
-      <section class="band tight" id="ozellikler">
+      <section class="band" id="ozellikler">
         <h2>Bir backtest için gerekenler hazır.</h2>
-        <div class="tiles">
-          <article class="tile wide">
+        <div class="bento">
+          <article class="cell charts">
+            <div class="tile"><img src="/site/dort-ekran.webp" width="1600" height="887" alt="Yan yana dört grafik: EURUSD, GBPUSD, altın ve dolar endeksi" loading="lazy" /></div>
             <h3>Dört grafik, tek saat</h3>
             <p>Farklı pariteleri ve zaman dilimlerini yan yana aç. Hepsi aynı anda ilerler.</p>
-            <img src="/site/dort-ekran.webp" width="1600" height="887" alt="Yan yana dört grafik: EURUSD, GBPUSD, altın ve dolar endeksi" loading="lazy" />
           </article>
-          <article class="tile tall">
+          <article class="cell order">
+            <div class="tile tint"><img src="/site/emir.webp" width="582" height="1062" alt="Emir paneli: Buy ve Sell fiyatı, stop, hedef, risk yüzdesi, lot ve hesaplanan tutarlar" loading="lazy" /></div>
+            <h3>Riskini yaz, lotu o hesaplasın</h3>
+            <p>Stopu ve hedefi fiyatla, pip ile ya da R ile gir. Kaybedeceğin tutarı emirden önce gör.</p>
+          </article>
+          <article class="cell templates">
+            <div class="tile tint"><img src="/site/sablon.webp" width="696" height="1086" alt="Çizim şablonları menüsü: Bull OB, Bear OB, breaker, BISI, SIBI, IFVG ve BPR" loading="lazy" /></div>
             <h3>ICT şablonları</h3>
-            <p>Order block, breaker, FVG ve likidite seviyeleri hazır gelir. Rengini, adını değiştir, kendi şablonunu kaydet.</p>
-            <img src="/site/sablon.webp" width="696" height="1086" alt="Çizim şablonları menüsü: Bull OB, Bear OB, breaker, BISI, SIBI, IFVG ve BPR" loading="lazy" />
+            <p>Order block, breaker, FVG ve likidite seviyeleri hazır gelir. Rengini ve adını değiştir, kendininkini kaydet.</p>
           </article>
-          <article class="tile small">
+          <article class="cell frames">
+            <div class="tile">
+              <div class="frame-tabs" role="group" aria-label="Zaman dilimi">
+                <button type="button" data-merge="1" aria-pressed="true">5m</button>
+                <button type="button" data-merge="3" aria-pressed="false">15m</button>
+                <button type="button" data-merge="6" aria-pressed="false">30m</button>
+                <button type="button" data-merge="12" aria-pressed="false">1H</button>
+              </div>
+              <canvas data-live="tf" role="img" aria-label="22 Temmuz 2025 EURUSD, seçilen zaman diliminde"></canvas>
+            </div>
             <h3>1 dakikadan aylığa</h3>
-            <p>Zaman dilimini istediğin an değiştir, replay kaldığı yerde durur.</p>
-            <p class="frames">1m 2m 3m 5m 15m 30m 1H 4H 1D 1W 1M</p>
-          </article>
-          <article class="tile curve">
-            <h3>Her oturumun karnesi</h3>
-            <p>Kazanma oranı, toplam R, düşüş ve işlem günlüğü her oturumda ayrı tutulur.</p>
-            <img src="/site/bakiye.webp" width="1135" height="603" alt="Örnek bir oturumun 26 işlemlik bakiye eğrisi" loading="lazy" />
+            <p>Zaman dilimini istediğin an değiştir, replay kaldığı yerde durur. Panelde 1m’den 1M’ye on bir seçenek var.</p>
           </article>
         </div>
       </section>
 
       <section class="band fund">
-        <div class="split">
-          <div>
-            <h2>Fon hesabını önce burada patlat.</h2>
-            <p class="lead">Kâr hedefini, günlük kaybı ve en yüksek kaybı kendi firmanın kurallarına göre gir. Limitler açık pozisyon dahil her dakika denetlenir. Aşarsan pozisyonlar kapanır ve hesap patlar.</p>
-          </div>
-          <figure class="shot">
-            <img src="/site/fon.webp" width="1508" height="825" alt="Yeni oturum: fon değerlendirmesi hazır ayarları, kâr hedefi, günlük ve en yüksek kayıp alanları" loading="lazy" />
-            <figcaption>Hazır ayarlar genel örnektir, belirli bir firmanın kuralı değildir.</figcaption>
+        <div class="fund-text">
+          <h2>Fon hesabını önce burada patlat.</h2>
+          <p class="lead">Kâr hedefini, günlük kaybı ve en yüksek kaybı kendi firmanın kurallarına göre gir. Limitler açık pozisyon dahil her dakika denetlenir. Aşarsan pozisyonlar kapanır ve hesap patlar.</p>
+          <figure class="curve">
+            <img src="/site/bakiye.webp" width="1135" height="603" alt="Örnek bir oturumun 26 işlemlik bakiye eğrisi" loading="lazy" />
+            <figcaption>Her oturumun kazanma oranı, toplam R’si, düşüşü ve günlüğü ayrı tutulur. Eğri örnek bir oturumdan.</figcaption>
           </figure>
         </div>
+        <figure class="shot">
+          <img src="/site/fon.webp" width="1508" height="825" alt="Yeni oturum: fon değerlendirmesi hazır ayarları, kâr hedefi, günlük ve en yüksek kayıp alanları" loading="lazy" />
+          <figcaption>Hazır ayarlar genel örnektir, belirli bir firmanın kuralı değildir.</figcaption>
+        </figure>
       </section>
 
-      <section class="band" id="veri">
-        <h2>Ocak 2020’den beri, dakika dakika.</h2>
-        <p class="lead">Dukascopy verisi; bid ve ask ayrı ayrı. Eksik dakikalar doldurulmaz, boşluk varsa boşluk görürsün. Listedeki değerler, verideki ortanca spread.</p>
+      <section class="band veri" id="veri">
+        <div class="veri-text">
+          <h2>Ocak 2020’den beri, dakika dakika.</h2>
+          <p class="lead">Dukascopy verisi; bid ve ask ayrı ayrı. Eksik dakikalar doldurulmaz, boşluk varsa boşluk görürsün. Listedeki değerler, verideki ortanca spread.</p>
+        </div>
         <ul class="markets">
           <li><strong>EURUSD</strong><span>Euro / Dolar</span><span>0,3 pip</span></li>
           <li><strong>GBPUSD</strong><span>Sterlin / Dolar</span><span>0,9 pip</span></li>
@@ -153,11 +169,13 @@
         </div>
       </section>
 
-      <section class="band end">
-        <h2>Tamamen ücretsiz.</h2>
-        <p>GXREPLAY benim kişisel projem. Ücretli planı yok, kart bilgisi istemiyorum. E-posta ve parolayla hesap aç, bir tarih seç, başla.</p>
-        <p class="sign">Yiğit Osman Bayrak</p>
-        <a class="button big" href="/kayit">Ücretsiz kayıt ol</a>
+      <section class="end">
+        <div>
+          <h2>Tamamen ücretsiz.</h2>
+          <p>GXREPLAY benim kişisel projem. Ücretli planı yok, kart bilgisi istemiyorum. E-posta ve parolayla hesap aç, bir tarih seç, başla.</p>
+          <p class="sign">Yiğit Osman Bayrak</p>
+        </div>
+        <a class="button plain big" href="/kayit">Ücretsiz kayıt ol</a>
       </section>
     </main>
     <footer class="foot">
@@ -165,7 +183,7 @@
         <div class="foot-brand">
           <a class="brand" href="/">
             <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="6" fill="#23272f" />
+              <rect width="32" height="32" rx="6" fill="#0f1216" />
               <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
             </svg>
             GXREPLAY
