@@ -22,6 +22,12 @@ export function fmtNy(utc: number, withTime = true): string {
   return fmtShifted(toNyLocal(utc), withTime);
 }
 
+/** İşlem günü (1970'ten beri gün): "Pzt 6 Oca 2025" */
+export function fmtDay(day: number, year = true): string {
+  const d = new Date(day * 86400_000);
+  return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ''}`;
+}
+
 export function fmtNyShort(utc: number): string {
   const d = new Date(toNyLocal(utc) * 1000);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;

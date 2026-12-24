@@ -1,8 +1,8 @@
-// Yeni oturumdaki "Kurallar ve komisyon" bölümü: hazır ayar kartları, kural alanları ve dolar karşılıklarıyla kural özeti.
-// Hesap türü ve büyüklüğü, tutarsız kural uyarılarıyla birlikte formun kendisindedir (SessionScreen).
+// Yeni oturumdaki ayrıntı sayfası: bakiye, komisyon, kural alanları ve dolar karşılıklarıyla kural özeti.
+// Hesap türü, hazır planlar ve tutarsız kural uyarıları seçeneklerin kendisindedir (NewSession).
 
 import { useEffect, useState } from 'react';
-import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, groupOf, presetOf, ruleAmounts, type AccountGroup, type AccountRules } from '../../core/account';
+import { ACCOUNT_PRESETS, groupOf, ruleAmounts, type AccountGroup, type AccountRules } from '../../core/account';
 import { fmtMoney } from '../../lib/format';
 
 export const SIZES = [5_000, 10_000, 25_000, 50_000, 100_000, 200_000];
@@ -38,59 +38,28 @@ function PctField({ label, hint, value, onChange }: { label: string; hint?: stri
 export const groupFor = (presetId: string, rules: AccountRules): AccountGroup =>
   presetId === 'custom' ? groupOf(rules) : (ACCOUNT_PRESETS.find((p) => p.id === presetId)?.group ?? groupOf(rules));
 
-export function AccountSetup({
+export function AccountRulesForm({
   rules,
-  presetId,
   balance,
   commission,
-  onPreset,
   onRules,
   onBalance,
   onCommission,
 }: {
   rules: AccountRules;
-  presetId: string;
   balance: number;
   commission: number;
-  onPreset: (id: string) => void;
   onRules: (patch: Partial<AccountRules>) => void;
   onBalance: (v: number) => void;
   onCommission: (v: number) => void;
 }) {
-  const group = groupFor(presetId, rules);
-  const presets = ACCOUNT_PRESETS.filter((p) => p.group === group);
   const a = ruleAmounts(rules, balance);
-  const isPreset = presetOf(rules)?.id === presetId;
-  const grp = ACCOUNT_GROUPS.find((g) => g.id === group)!;
   const personal = rules.type === 'personal';
-
-  const chips = (r: AccountRules) =>
-    [r.profitTargetPct != null ? `Hedef %${r.profitTargetPct}` : null, r.dailyLossPct != null ? `Günlük %${r.dailyLossPct}` : null, r.maxLossPct != null ? `Maks. %${r.maxLossPct} ${r.drawdownType === 'trailing' ? 'trailing' : 'statik'}` : null, r.minTradingDays ? `${r.minTradingDays} gün` : null].filter(Boolean) as string[];
 
   return (
     <div className="acct">
-      <p className="hint">{grp.desc}</p>
-
-      <div className="acct-presets">
-        {presets.map((p) => (
-          <button key={p.id} className={`acct-card ${presetId === p.id && isPreset ? 'on' : ''}`} onClick={() => onPreset(p.id)}>
-            <b>{p.label}</b>
-            <span>{p.desc}</span>
-            {chips(p.rules).length > 0 && (
-              <span className="acct-chips">
-                {chips(p.rules).map((c) => (
-                  <i key={c}>{c}</i>
-                ))}
-              </span>
-            )}
-          </button>
-        ))}
-        {presetId === 'custom' && <div className="acct-card on custom"><b>Özel kurallar</b><span>Aşağıdaki alanları elle değiştirdin.</span></div>}
-      </div>
-
       <div className="acct-body">
         <div className="acct-col">
-          <h4>Hesap büyüklüğü</h4>
           <label className="acct-field">
             <span>Başlangıç bakiyesi</span>
             <div className="acct-unit">
@@ -143,7 +112,7 @@ export function AccountSetup({
 
       {!personal && (
         <div className="acct-summary">
-          <h4>Kural özeti · {fmtMoney(balance)} hesap</h4>
+          <h4>{fmtMoney(balance)} hesapta kurallar</h4>
           <dl>
             {a.target != null && (
               <>

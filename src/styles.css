@@ -1007,27 +1007,19 @@ tbody tr:hover {
 /* üst sıra: son oturum ve yeni oturum formu */
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 356px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 372px;
   gap: 16px;
 }
-.desk.first {
-  grid-template-columns: minmax(0, 440px);
-  justify-content: center;
-  padding-top: 5vh;
-}
 .last,
-.new,
 .st-wrap {
   background: var(--bg1);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 .last {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-  min-height: 412px;
+  display: flex;
+  flex-direction: column;
+  min-height: 460px;
   overflow: hidden;
 }
 .last header {
@@ -1066,7 +1058,8 @@ tbody tr:hover {
 }
 .last-chart {
   position: relative;
-  min-height: 0;
+  flex: 1;
+  min-height: 220px;
 }
 .last-chart canvas {
   position: absolute;
@@ -1076,7 +1069,7 @@ tbody tr:hover {
 }
 .last .spark,
 .last .spark-empty {
-  place-self: center;
+  margin: auto;
   width: calc(100% - 36px);
   height: 60%;
 }
@@ -1084,56 +1077,198 @@ tbody tr:hover {
   display: grid;
   place-items: center;
 }
-.new {
+
+/* sağ sütun: seçenekler ve son oturumun gidişatı; işlem ekranındaki emir panelinin yeri */
+.ticket {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.ticket-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 18px;
+}
+.ticket footer {
   display: grid;
-  gap: 14px;
-  padding: 16px 18px 18px;
+  gap: 8px;
+  padding: 0 18px 18px;
 }
-.new > *,
-.new details > * {
-  min-width: 0;
+.ticket footer .btn {
+  height: 46px;
+  font-size: 15px;
 }
-.new .hint {
+.ticket .hint {
   margin: 0;
 }
-.new .acct-field input,
-.new .acct-field select {
-  height: 38px;
-  background: var(--bg0);
-  border-color: #45494f;
-  border-radius: 8px;
+/* ayrıntı sayfası sağdan gelir, seçenekler soldan döner */
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-page:has(.ticket-back),
+  .ticket-page.back {
+    animation: push 0.28s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .ticket-page.back {
+    --from: -40px;
+  }
+  @keyframes push {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from, 40px));
+    }
+  }
 }
-.new .acct-field {
-  gap: 5px;
-  font-size: 13px;
+.ticket-back,
+.ticket-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
 }
-.new-start {
+.ticket-back {
+  gap: 4px;
+  width: fit-content;
+  margin-left: -5px;
+  font-weight: 600;
+}
+.ticket-row {
+  gap: 6px;
+  margin-bottom: -8px;
+  border-top: 1px solid var(--border);
+}
+.ticket-row span {
+  margin-left: auto;
+  color: var(--muted);
+}
+.ticket-row svg,
+.day-pick .next svg {
+  transform: scaleX(-1);
+}
+.ticket-row svg {
+  color: var(--muted);
+}
+
+.choice {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
-  align-items: end;
   gap: 8px;
 }
-.new-start .btn {
-  height: 38px;
-  padding: 0 12px;
+.choice h3,
+.last-trades h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
-.new-group {
+.choice h3 span {
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.opts {
   display: grid;
-  grid-template-columns: auto auto auto;
+  gap: 6px;
+}
+.zones {
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+}
+.tfs {
+  grid-template-columns: repeat(8, 1fr);
+}
+.sizes {
+  grid-template-columns: repeat(6, 1fr);
+}
+.risks {
+  grid-template-columns: repeat(4, 1fr);
+}
+.opts button,
+.opts label {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--bg2);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.opts button:hover,
+.opts label:hover {
+  background: var(--bg3);
+}
+.opts button:active,
+.segment button:active,
+.markets button:active {
+  transform: scale(0.97);
+}
+.opts [aria-pressed='true'],
+.opts [aria-pressed='true']:hover {
+  color: #0c0d0f;
+  background: var(--text);
+}
+.zones button,
+.zones label {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  height: 50px;
+  padding: 0 8px;
+  text-align: left;
+}
+.zones span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.zones b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.zones [aria-pressed='true'] span {
+  color: #45484d;
+}
+.zones label {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 38px;
+}
+.zones label.on {
+  border-color: var(--text);
+}
+.zones input {
+  width: 84px;
+  height: 20px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+  background: none;
+  border: 0;
+}
+.segment {
+  display: grid;
+  grid-auto-flow: column;
   gap: 2px;
   padding: 3px;
   background: var(--bg0);
   border-radius: 9px;
 }
-.new-sizes {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-}
-.new-group button,
-.new-sizes button {
+.segment button {
   min-height: 34px;
-  padding: 0 4px;
+  padding: 0 10px;
   font-size: 13px;
   font-weight: 550;
   color: var(--muted);
@@ -1141,43 +1276,371 @@ tbody tr:hover {
   border: 0;
   border-radius: 7px;
 }
-.new-sizes button {
-  background: var(--bg0);
-}
-.new-group button:hover,
-.new-sizes button:hover {
+.segment button:hover {
   color: var(--text);
 }
-.new-group button:active,
-.new-sizes button:active {
-  transform: scale(0.97);
-}
-.new-group [aria-pressed='true'] {
+.segment [aria-pressed='true'] {
   color: var(--text);
   background: var(--bg3);
 }
-.new-sizes [aria-pressed='true'],
-.new-sizes [aria-pressed='true']:hover {
+.home-head .segment {
+  margin-left: 16px;
+  background: var(--bg1);
+}
+@media (max-width: 700px) {
+  .home-head {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 14px;
+    margin-bottom: 0;
+  }
+  .home-head .segment {
+    order: 1;
+    width: 100%;
+    margin: 4px 0 0;
+    grid-auto-columns: 1fr;
+  }
+}
+
+/* fon planları: rakamlar yan yana karşılaştırılır */
+.plans {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.plans th,
+.plans td {
+  padding: 0 8px;
+  text-align: right;
+}
+.plans th {
+  height: 26px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.plans td {
+  height: 36px;
+}
+.plans th:first-child,
+.plans td:first-child {
+  padding-left: 10px;
+  text-align: left;
+}
+.plans td:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.plans td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.plans button {
+  padding: 6px 0;
+  font-weight: 550;
+  background: none;
+  border: 0;
+}
+.plans tbody tr {
+  cursor: pointer;
+}
+.plans tbody tr:hover {
+  background: var(--bg2);
+}
+.plans .on td {
   color: #0c0d0f;
   background: var(--text);
 }
-.new summary {
-  width: fit-content;
+.rulebar-track {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.rulebar-track > i {
+  position: relative;
+  flex-basis: 0;
+  border-radius: 2px;
+  transition: flex-grow 0.28s cubic-bezier(0.2, 0, 0, 1);
+}
+.rulebar-track .loss {
+  background: rgb(255 89 102 / 0.45);
+  border-radius: 4px 2px 2px 4px;
+}
+.rulebar-track .loss i {
+  position: absolute;
+  inset-block: -3px;
+  width: 2px;
+  background: var(--text);
+}
+.rulebar-track .gain {
+  background: rgb(34 185 159 / 0.55);
+  border-radius: 2px 4px 4px 2px;
+}
+.rulebar dl {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+}
+.rulebar dl div:last-child {
+  text-align: right;
+}
+.rulebar dt,
+.last-stats dt {
+  font-size: 12px;
   color: var(--muted);
-  cursor: pointer;
 }
-.new summary:hover {
-  color: var(--text);
+.rulebar dd,
+.last-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.new details[open] summary {
-  margin-bottom: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .rulebar-track > i {
+    transition: none;
+  }
 }
-.new .acct {
-  margin-top: 12px;
+
+/* yeni oturum: pariteler */
+.setup {
+  display: grid;
+  gap: 16px;
 }
-.new .acct h4 {
+.setup[hidden] {
+  display: none;
+}
+.markets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(148px, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.markets button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  align-content: center;
+  min-height: 62px;
+  padding: 8px 14px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--border);
+}
+.markets button:first-child {
+  border-left: 0;
+}
+.markets button:hover {
+  background: var(--bg2);
+}
+.markets button:focus-visible {
+  outline-offset: -3px;
+}
+.markets [aria-checked='true'],
+.markets [aria-checked='true']:hover {
+  background: var(--bg3);
+  box-shadow: inset 0 -2px var(--text);
+}
+.markets b {
+  font-size: 14px;
+}
+.markets span {
+  font-size: 13px;
+}
+.markets b + span {
+  display: none;
+}
+.markets .market-px {
+  grid-row: 2;
+}
+.markets .market-px + span {
+  grid-area: 2 / 2;
+}
+
+/* gün seçimi */
+.timeline {
+  padding: 10px 18px 0;
+  border-top: 1px solid var(--border);
+}
+.timeline-plot {
+  position: relative;
+  height: 46px;
+}
+.timeline-plot svg {
+  position: absolute;
+  inset: 0 7px;
+  width: calc(100% - 14px);
+  height: 100%;
+}
+.timeline-plot polyline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.timeline-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: none;
+  border: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.timeline-plot input:active {
+  cursor: grabbing;
+}
+.timeline-plot input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 46px;
+  background: var(--text);
+  border: 0 solid transparent;
+  border-width: 0 5px;
+  border-radius: 7px;
+  background-clip: padding-box;
+}
+.timeline-plot input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 46px;
+  background: var(--text);
+  border: 0 solid transparent;
+  border-width: 0 5px;
+  border-radius: 7px;
+  background-clip: padding-box;
+}
+.timeline-years {
+  position: relative;
+  height: 20px;
+  margin: 4px 7px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.timeline-years span {
+  position: absolute;
+}
+.day-pick {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px 16px;
+}
+.day-pick .btn {
+  height: 38px;
+  padding: 0 10px;
+}
+.day-pick .random {
+  margin-left: auto;
+  padding: 0 16px;
+}
+.day-pick input,
+.ticket .acct-field input,
+.ticket .acct-field select {
+  height: 38px;
+  background: var(--bg0);
+  border-color: #45494f;
+  border-radius: 8px;
+}
+/* ayrıntılar: ad solda, değer sağda */
+.ticket .acct,
+.ticket .acct-body,
+.ticket .acct-col {
+  display: grid;
+  gap: 8px;
+}
+.ticket .acct,
+.ticket .acct-body {
+  gap: 18px;
+}
+.ticket .acct-field {
+  display: grid;
+  grid-template-columns: 1fr 172px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.ticket .acct-field > * {
+  min-width: 0;
+}
+.ticket .acct-field input,
+.ticket .acct-field select {
+  width: 100%;
+}
+.ticket .acct h4 {
   letter-spacing: 0;
   text-transform: none;
+}
+.chart-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* son oturumun gidişatı */
+.last-net {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+.last-net > span {
+  color: var(--muted);
+}
+.last-net b {
+  grid-row: 2;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.last-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.ticket .spark {
+  width: 100%;
+  height: 64px;
+}
+.last-trades ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.last-trades li {
+  display: grid;
+  grid-template-columns: 58px 1fr auto 96px;
+  align-items: center;
+  min-height: 34px;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.last-trades li:first-child {
+  border-top: 0;
+}
+.last-trades li .side {
+  justify-self: start;
+  color: var(--text);
+  background: var(--bg3);
+}
+.last-trades li b {
+  text-align: right;
+  font-weight: 600;
+}
+.first p {
+  margin: 4px 0 0;
+  color: var(--muted);
 }
 
 /* oturum tablosu: izleme listesi gibi */
@@ -2601,48 +3064,6 @@ tbody tr:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.acct-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
-}
-.acct-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  padding: 10px 12px;
-  text-align: left;
-  color: var(--text);
-  background: var(--bg0);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.acct-card:hover {
-  border-color: var(--muted);
-}
-.acct-card.on {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue) inset;
-}
-.acct-card span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.acct-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.acct-chips i {
-  padding: 1px 7px;
-  font-style: normal;
-  font-size: 11px;
-  color: var(--text);
-  background: var(--bg3);
-  border-radius: 999px;
 }
 .acct-body {
   display: grid;

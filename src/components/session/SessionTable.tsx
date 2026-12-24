@@ -123,7 +123,7 @@ export function SessionTable({ rows }: { rows: Row[] }) {
 }
 
 /** Fon hesabında hedefe ne kadar kaldığı; bitmişse sonucu. */
-function Account({ s }: { s: SessionSummary }) {
+export function Account({ s }: { s: SessionSummary }) {
   if (s.accountStatus === 'passed') return <span className="pill win">Geçti</span>;
   if (s.accountStatus === 'failed') return <span className="pill loss">Patladı</span>;
   if (s.accountType !== 'prop') return <>Kişisel</>;

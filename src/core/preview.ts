@@ -1,8 +1,20 @@
 // Oturumlar ekranındaki "kaldığın mum" grafiği: açıklanmış son mumlar oturumla birlikte kaydedilir,
 // böylece o ekran için sembolün megabaytlarca verisi indirilmez.
 
+import { tradingDay } from '../../shared/nytime.js';
 import { revealedCount, type M1Data } from './data';
 import { bucketKey, type TF } from './timeframes';
+
+/** Günlük mum: [işlem günü, açılış, yüksek, düşük, kapanış] (bkz. shared/daily.js) */
+export type Day = number[];
+
+/** Yeni oturumda gösterilebilecek günler: yalnızca başlangıçtan önce kapanmış olanlar. */
+export function closedDays(days: Day[], startTime: number): Day[] {
+  const today = tradingDay(startTime);
+  let n = days.length;
+  while (n && days[n - 1][0] >= today) n--;
+  return days.slice(0, n);
+}
 
 export interface SessionPreview {
   tf: TF;
