@@ -73,14 +73,14 @@ export class ChartController {
         background: { type: ColorType.Solid, color: '#0b0c0f' },
         textColor: '#9598a1',
         fontSize: 11,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif',
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } }, // ızgara yok (kullanıcı isteği)
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#5d606b', style: LineStyle.Dashed, labelBackgroundColor: '#2a2e39' },
-        horzLine: { color: '#5d606b', style: LineStyle.Dashed, labelBackgroundColor: '#2a2e39' },
+        vertLine: { color: '#5d606b', style: LineStyle.Dashed, labelBackgroundColor: '#1f1f1f' },
+        horzLine: { color: '#5d606b', style: LineStyle.Dashed, labelBackgroundColor: '#1f1f1f' },
       },
       rightPriceScale: { borderColor: '#1e222d', scaleMargins: { top: 0.08, bottom: 0.08 } },
       timeScale: {

@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { TIMEFRAMES } from '../../core/timeframes';
 import type { ChartType } from '../../prefs/chartTheme';
-import { closeSession, setChartTheme, setOrderPanel, setSymbol, setTf, useStore, setSessionSettings } from '../../store';
+import { closeSession, redo, setChartTheme, setSymbol, setTf, toggleRightPanel, undo, useStore, setSessionSettings } from '../../store';
 import { Icons } from '../common/icons';
 import { LayoutMenu } from '../chart/LayoutMenu';
 import { toggleFullscreen, useFullscreen } from '../../lib/fullscreen';
 import { saveChartImage } from '../../lib/chartShot';
-import { AccountInfo } from './AccountMeters';
+import { SymbolBadge } from '../common/SymbolBadge';
 
 function ChartTypePicker() {
   const type = useStore((s) => s.chartTheme.chartType);
   const th = useStore((s) => s.chartTheme);
   return (
-    <select className="select chart-type-select" value={type} title="Grafik türü" onChange={(e) => setChartTheme({ ...th, chartType: e.target.value as ChartType })}>
+    <label className="btn ghost chart-type" title="Grafik türü">
+      <Icons.candles />
+      <select aria-label="Grafik türü" value={type} onChange={(e) => setChartTheme({ ...th, chartType: e.target.value as ChartType })}>
       {(
         [
           ['candles', 'Mumlar'],
@@ -26,7 +28,8 @@ function ChartTypePicker() {
           {label}
         </option>
       ))}
-    </select>
+      </select>
+    </label>
   );
 }
 
@@ -61,20 +64,15 @@ export function TopBar() {
   const name = useStore((s) => s.session?.name);
   const symbol = useStore((s) => s.session?.symbol ?? '');
   const tf = useStore((s) => s.session?.tf);
-  const panelOpen = useStore((s) => s.panelOpen);
-  const orderPanel = useStore((s) => s.orderPanel);
-  const openCount = useStore((s) => s.session?.trades.filter((t) => t.status === 'open' || t.status === 'pending').length ?? 0);
+  const ordering = useStore((s) => s.rightPanel === 'order');
 
   return (
     <header className="topbar">
-      <button className="icon-btn" title="Oturumlara dön" onClick={closeSession}>
+      <button className="home-btn" title="Oturumlara dön" aria-label="Oturumlara dön" onClick={closeSession}>
         <Icons.back />
       </button>
-      <Icons.logo />
-      <span className="session-name" title="Oturum">
-        {name}
-      </span>
       <SymbolPicker symbol={symbol} />
+      <span className="tsep" />
       <div className="tf-group">
         {TIMEFRAMES.map((t) => (
           <button key={t.id} className={`tf ${tf === t.id ? 'on' : ''}${['2m', '3m', '30m'].includes(t.id) ? ' tf-minor' : ''}`} onClick={() => setTf(t.id)}>
@@ -82,29 +80,32 @@ export function TopBar() {
           </button>
         ))}
       </div>
+      <span className="tsep" />
       <ChartTypePicker />
-      <LayoutMenu />
-      <button className="btn ghost" onClick={() => useStore.setState({ jumpOpen: true })} title="Replay tarihini değiştir">
+      <SessionToggle />
+      <button className="btn ghost jump-btn" onClick={() => useStore.setState({ jumpOpen: true })} title="Replay tarihini değiştir">
         <Icons.calendar /> <span className="lbl-optional">Tarihe git</span>
       </button>
+      <span className="tsep" />
+      <button className="btn ghost undo-btn" onClick={undo} title="Geri al (Ctrl+Z)" aria-label="Geri al">
+        <Icons.undo />
+      </button>
+      <button className="btn ghost undo-btn" onClick={redo} title="Yinele (Ctrl+Y)" aria-label="Yinele">
+        <Icons.redo />
+      </button>
       <div className="spacer" />
-      <AccountInfo />
-      <SessionToggle />
+      <LayoutMenu />
+      <div className="session-name" title="Oturum: her değişiklik kendiliğinden kaydedilir">
+        <b>{name}</b>
+        <span>Otomatik kayıt</span>
+      </div>
+      <span className="tsep" />
       <FullscreenButton />
-      <button className="btn ghost" onClick={saveChartImage} title="Grafiğin görüntüsünü indir ve panoya kopyala">
+      <button className="btn ghost" onClick={saveChartImage} title="Grafiğin görüntüsünü indir ve panoya kopyala" aria-label="Grafiğin görüntüsünü al">
         <Icons.camera />
       </button>
-      <button className="btn ghost" onClick={() => useStore.setState({ chartSettingsOpen: true })} title="Grafik renkleri ve görünüm ayarları">
-        <Icons.settings />
-      </button>
-      <button className="btn ghost" onClick={() => useStore.setState({ perfOpen: true })} title="Performans istatistikleri ve işlem günlüğü (ekran görüntüleriyle)">
-        <Icons.chart /> <span className="lbl-optional">Performans</span>
-      </button>
-      <button className={`btn ghost ${panelOpen ? 'on' : ''}`} onClick={() => useStore.setState({ panelOpen: !panelOpen })} title="İşlem paneli">
-        <Icons.list /> İşlemler{openCount ? <span className="badge">{openCount}</span> : null}
-      </button>
-      <button className={`btn ghost ${orderPanel ? 'on' : ''}`} aria-pressed={orderPanel} onClick={() => setOrderPanel(!orderPanel)} title="Emir paneli (Shift+T)">
-        <Icons.order /> Emir
+      <button className="btn pill-white" aria-pressed={ordering} onClick={() => toggleRightPanel('order')} title="Emir paneli (Shift+T)">
+        Emir ver
       </button>
     </header>
   );
@@ -122,8 +123,8 @@ function SymbolPicker({ symbol }: { symbol: string }) {
   }, [open]);
   return (
     <div className="symbol-picker" ref={ref}>
-      <button className="btn ghost symbol-btn" onClick={() => setOpen(!open)}>
-        {symbol} <span className="caret">▾</span>
+      <button className="symbol-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <SymbolBadge id={symbol} /> {symbol} <Icons.chevron />
       </button>
       {open && (
         <div className="menu">
@@ -137,6 +138,7 @@ function SymbolPicker({ symbol }: { symbol: string }) {
                 setSymbol(s.id);
               }}
             >
+              <SymbolBadge id={s.id} />
               <b>{s.id}</b>
               <span>{s.available ? s.name : 'veri yok'}</span>
             </button>

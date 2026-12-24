@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { chartRef } from './chart/chartRef';
 import { TIMEFRAMES, type TF } from './core/timeframes';
 import { LAYOUTS, type Tool } from './core/types';
-import { BottomBar } from './components/shell/BottomBar';
+import { BottomBar, ReplayBar } from './components/shell/BottomBar';
 import { LeftToolbar } from './components/shell/LeftToolbar';
+import { RightRail } from './components/shell/RightRail';
 import { TopBar } from './components/shell/TopBar';
+import { WatchPanel } from './components/shell/WatchPanel';
 import { ChartArea } from './components/chart/ChartArea';
 import { ChartSettings } from './components/settings/ChartSettings';
 import { DrawingEditor } from './components/drawing/DrawingEditor';
@@ -17,7 +19,7 @@ import { PerformancePage } from './components/performance/PerformancePage';
 import { ObjectList } from './components/drawing/ObjectList';
 import { TradeReviewModal } from './components/trades/TradeReview';
 import { toggleFullscreen } from './lib/fullscreen';
-import { cancelTicket, copySelected, deleteDrawing, forwardToBarClose, forwardToNextSessionBoundary, init, pasteClipboard, redo, setOrderPanel, setTf, stepBack, stepForward, toast, toggleMaxPane, togglePlay, undo, useStore } from './store';
+import { cancelTicket, copySelected, deleteDrawing, forwardToBarClose, forwardToNextSessionBoundary, init, pasteClipboard, redo, setTf, stepBack, stepForward, toast, toggleMaxPane, togglePlay, toggleRightPanel, undo, useStore } from './store';
 
 const TOOL_KEYS: Record<string, Tool> = { KeyT: 'trend', KeyY: 'ray', KeyH: 'hline', KeyV: 'vline', KeyX: 'text', KeyR: 'rect', KeyF: 'fib', KeyL: 'long', KeyS: 'short', KeyM: 'measure' };
 
@@ -39,7 +41,7 @@ export function parseTfInput(s: string): TF | null {
 export function App() {
   const hasSession = useStore((s) => !!s.session);
   const panelOpen = useStore((s) => s.panelOpen);
-  const orderPanel = useStore((s) => s.orderPanel);
+  const rightPanel = useStore((s) => s.rightPanel);
   const error = useStore((s) => s.error);
   const [tfBuf, setTfBuf] = useState('');
 
@@ -129,7 +131,7 @@ export function App() {
           forwardToNextSessionBoundary();
           break;
         case 'T':
-          if (e.shiftKey) setOrderPanel(!st.orderPanel);
+          if (e.shiftKey) toggleRightPanel('order');
           break;
         case 'F':
           if (e.shiftKey) {
@@ -160,11 +162,14 @@ export function App() {
 
   const preview = tfBuf ? parseTfInput(tfBuf) : null;
   return (
-    <div className={`app ${panelOpen ? 'with-panel' : ''} ${orderPanel ? 'with-order' : ''}`}>
+    <div className={`app ${panelOpen ? 'with-panel' : ''} ${rightPanel ? 'with-right' : ''}`}>
       <TopBar />
       <LeftToolbar />
       <ChartArea />
-      {orderPanel && <OrderPanel />}
+      <ReplayBar />
+      {rightPanel === 'watch' && <WatchPanel />}
+      {rightPanel === 'order' && <OrderPanel />}
+      <RightRail />
       {panelOpen && <TradePanel />}
       <BottomBar />
       <DrawingEditor />

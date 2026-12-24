@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { setSplits, useStore } from '../../store';
 import { LAYOUTS } from '../../core/types';
 import { dragSplit, layoutGeometry, type PaneRect, type SplitterGeom } from '../../core/layouts';
-import { FavToolbar } from './FavToolbar';
 import { ChartView } from './ChartView';
 
 const FULL: PaneRect = { x: 0, y: 0, w: 1, h: 1 };
@@ -19,7 +18,6 @@ export function ChartArea() {
         <ChartView key={i} pane={i} rect={maxPane == null ? r : i === maxPane ? FULL : null} />
       ))}
       {maxPane == null && geo.splitters.map((g) => <Splitter key={`${g.path}:${g.index}`} g={g} />)}
-      <FavToolbar />
     </div>
   );
 }

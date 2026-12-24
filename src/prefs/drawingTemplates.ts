@@ -143,6 +143,16 @@ const zone = (name: string, color: string, alpha = 0.18, midline = true): NamedT
   },
 });
 
+/** Kullanıcının TradingView bölgeleri: kenarsız dolgu, siyah kesikli orta çizgi ve siyah etiket (boşluklarda çizginin ucunda, bloklarda kutunun üstünde). */
+const tvZone = (name: string, color: string, alpha: number, label: 'middle' | 'top'): NamedTemplate => ({
+  name,
+  style: {
+    color, width: 1, borderOn: false, fillColor: color, fillAlpha: alpha, fillOn: true, fill: hexToRgba(color, alpha),
+    midline: true, midColor: '#000000', midStyle: 'dashed', midWidth: 1,
+    text: name, textColor: '#000000', textSize: 12, bold: true, hAlign: 'right', vAlign: label,
+  },
+});
+
 const STRUCTURE = [st('MSS', '#ff9800'), st('CHoCH', '#e91e63'), st('BOS', '#2962ff'), st('CISD', '#9c27b0')];
 
 export const BUILTIN_TEMPLATES: Partial<Record<TemplateType, NamedTemplate[]>> = {
@@ -154,8 +164,9 @@ export const BUILTIN_TEMPLATES: Partial<Record<TemplateType, NamedTemplate[]>> =
   ],
   trend: STRUCTURE,
   rect: [
-    zone('Bull OB', LOW), zone('Bear OB', HIGH), zone('BISI', '#00bcd4'), zone('SIBI', '#e91e63'),
-    zone('Bull Breaker', '#2962ff'), zone('Bear Breaker', '#ff9800'), zone('IFVG', '#9c27b0'), zone('BPR', '#787b86'),
+    tvZone('BISI', '#4dd0e1', 0.17, 'middle'), tvZone('SIBI', '#f23645', 0.07, 'middle'), tvZone('IFVG', '#c2185b', 0.07, 'middle'), tvZone("1'st Presented", '#f57c00', 0.09, 'middle'),
+    tvZone('Order Block', '#ffee58', 0.17, 'top'), tvZone('Algo OB', '#673ab7', 0.17, 'top'), tvZone('Mitigation Block', '#000000', 0.17, 'top'), tvZone('Breaker Block', '#000000', 0.17, 'top'),
+    zone('Bull OB', LOW), zone('Bear OB', HIGH), zone('Bull Breaker', '#2962ff'), zone('Bear Breaker', '#ff9800'), zone('BPR', '#787b86'),
     zone('Premium', HIGH, 0.08, false), zone('Discount', LOW, 0.08, false),
   ],
 };
@@ -179,12 +190,17 @@ export const TEMPLATE_INFO: Record<string, { group: string; desc: string }> = {
   CHoCH: { group: 'Piyasa yapısı', desc: 'Change of character: karakter değişimi' },
   BOS: { group: 'Piyasa yapısı', desc: 'Break of structure: yapı kırılımı' },
   CISD: { group: 'Piyasa yapısı', desc: 'Change in state of delivery' },
+  'Order Block': { group: 'Order block / breaker', desc: 'Order block' },
+  'Algo OB': { group: 'Order block / breaker', desc: 'Algoritmik order block' },
+  'Mitigation Block': { group: 'Order block / breaker', desc: 'Mitigation block' },
+  'Breaker Block': { group: 'Order block / breaker', desc: 'Breaker block' },
   'Bull OB': { group: 'Order block / breaker', desc: 'Boğa order block' },
   'Bear OB': { group: 'Order block / breaker', desc: 'Ayı order block' },
   'Bull Breaker': { group: 'Order block / breaker', desc: 'Boğa breaker block' },
   'Bear Breaker': { group: 'Order block / breaker', desc: 'Ayı breaker block' },
   BISI: { group: 'Fair value gap', desc: 'Boğa FVG (buy-side imbalance)' },
   SIBI: { group: 'Fair value gap', desc: 'Ayı FVG (sell-side imbalance)' },
+  "1'st Presented": { group: 'Fair value gap', desc: 'Seansta ilk oluşan FVG (first presented)' },
   IFVG: { group: 'Fair value gap', desc: 'Ters çevrilmiş (inverse) FVG' },
   BPR: { group: 'Fair value gap', desc: 'Balanced price range: üst üste binen FVG’ler' },
   Premium: { group: 'Dealing range', desc: 'Aralığın üst yarısı: satış bölgesi' },

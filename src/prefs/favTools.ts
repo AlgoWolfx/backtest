@@ -10,7 +10,7 @@ export const FAV_CANDIDATES: Tool[] = ['trend', 'ray', 'hline', 'vline', 'rect',
 export const DEFAULT_FAVS: Tool[] = ['trend', 'hline', 'rect', 'fib', 'long', 'short', 'text'];
 
 export interface FavBarPos {
-  /** Çubuğun, grafik alanının sol üst köşesine göre konumu (px); null = üstte ortalı */
+  /** Çubuğun, pencerenin sol üst köşesine göre konumu (px); null = alt çubukta */
   x: number;
   y: number;
 }

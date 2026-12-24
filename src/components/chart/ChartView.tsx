@@ -7,6 +7,7 @@ import { tfInfo } from '../../core/timeframes';
 import { fmtPrice } from '../../lib/format';
 import { activatePane, clearUnlockedDrawings, pendingKindAt, placePendingAt, hasClipboard, paneCfg, pasteClipboard, setChartTheme, toggleMaxPane, useStore } from '../../store';
 import type { ChartTheme } from '../../prefs/chartTheme';
+import { luminance } from '../../lib/color';
 import { LAYOUTS } from '../../core/types';
 import { type PaneRect } from '../../core/layouts';
 import { broadcastCrosshair, broadcastRange } from '../../chart/paneSync';
@@ -106,7 +107,7 @@ export function ChartView({ pane, rect }: { pane: number; rect: PaneRect | null 
   }, [c]);
   const setMode = (priceMode: ChartTheme['priceMode']) => setChartTheme({ ...th, priceMode });
   return (
-    <div ref={wrapRef} className={`chart-wrap ${multi ? 'multi' : ''} ${multi && isActive ? 'active-pane' : ''} ${isMax ? 'is-max' : ''}`} style={{ background: bg, ...(rect ? { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` } : { display: 'none' }) }} onMouseDown={() => menu && setMenu(null)}>
+    <div ref={wrapRef} className={`chart-wrap ${multi ? 'multi' : ''} ${multi && isActive ? 'active-pane' : ''} ${isMax ? 'is-max' : ''}`} style={{ background: bg, ['--ink' as string]: luminance(bg) > 0.3 ? '#131722' : '#f2f2f2', ...(rect ? { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` } : { display: 'none' }) }} onMouseDown={() => menu && setMenu(null)}>
       <div ref={ref} className="chart" />
       {th.watermark && cfgSymbol && cfgTf && (
         <div className="watermark" style={{ color: th.text }}>
@@ -114,7 +115,7 @@ export function ChartView({ pane, rect }: { pane: number; rect: PaneRect | null 
           <span>{tfInfo(cfgTf).label}</span>
         </div>
       )}
-      {c && <ChartLegend c={c} pane={pane} />}
+      {c && <ChartLegend c={c} pane={pane} active={isActive} />}
       {c && (
         <div className="scale-btns" onMouseDown={(e) => e.stopPropagation()}>
           <button className={autoOn ? 'on' : ''} title="Otomatik ölçek: fiyat eksenini görünen mumlara sığdır" onClick={() => (c.setAutoScale(true), setAutoOn(true))}>

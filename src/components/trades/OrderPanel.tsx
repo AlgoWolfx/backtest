@@ -6,7 +6,7 @@ import { getSymbol } from '../../../shared/symbols.js';
 import { planOrder, type OrderForm } from '../../core/orderPlan';
 import { liquidationPnl, openR, type Side, type Trade } from '../../core/trading';
 import { fmtMoney, fmtPrice, fmtR } from '../../lib/format';
-import { balanceOf, cancelTicket, closeTradeManual, defaultStop, lastQuote, placePanelOrder, setAutoOrder, setLots, setOrderPanel, setRiskPct, setSizing, setSlBuffer, startTicket, stopToEntry, exitPriceNow, useStore, type OrderKind } from '../../store';
+import { balanceOf, cancelTicket, closeTradeManual, defaultStop, lastQuote, placePanelOrder, setAutoOrder, setLots, setRiskPct, setSizing, setSlBuffer, startTicket, stopToEntry, toggleRightPanel, exitPriceNow, useStore, type OrderKind } from '../../store';
 import { Icons } from '../common/icons';
 import { NumberInput } from '../common/NumberInput';
 
@@ -63,7 +63,7 @@ export function OrderPanel() {
     if (plan && !plan.error && placePanelOrder(side, kind, plan.entry, plan.sl, plan.tp)) setForm((f) => ({ ...EMPTY, tp: f.tp.by === 'r' ? f.tp : EMPTY.tp }));
   };
   const long = side === 'long';
-  const name = `${long ? 'Buy' : 'Sell'} ${KINDS.find((k) => k.id === kind)!.label}`;
+  const name = `${long ? 'Al' : 'Sat'} ${KINDS.find((k) => k.id === kind)!.label}`;
   const one = (v: number) => Math.round(v * 10) / 10;
 
   return (
@@ -78,7 +78,7 @@ export function OrderPanel() {
       <header className="op-head">
         <b>{session.symbol}</b>
         <span className="muted">{spec.name}</span>
-        <button className="icon-btn" title="Emir panelini kapat (Shift+T)" aria-label="Emir panelini kapat" onClick={() => setOrderPanel(false)}>
+        <button className="icon-btn" title="Emir panelini kapat (Shift+T)" aria-label="Emir panelini kapat" onClick={() => toggleRightPanel('order')}>
           <Icons.close />
         </button>
       </header>
@@ -86,11 +86,11 @@ export function OrderPanel() {
       <div className="op-scroll">
         <div className="op-sides">
           <button className={`op-side short ${long ? '' : 'on'}`} aria-pressed={!long} onClick={() => pick('short')}>
-            <span>Sell</span>
+            <span>Sat</span>
             <b>{quote ? fmtPrice(quote.bid, spec) : '—'}</b>
           </button>
           <button className={`op-side long ${long ? 'on' : ''}`} aria-pressed={long} onClick={() => pick('long')}>
-            <span>Buy</span>
+            <span>Al</span>
             <b>{quote ? fmtPrice(quote.ask, spec) : '—'}</b>
           </button>
           {quote && (
