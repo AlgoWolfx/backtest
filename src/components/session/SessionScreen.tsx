@@ -68,7 +68,7 @@ export function SessionScreen() {
       <div className="sessions-inner">
         <header className="home-head">
           <h1>
-            <Icons.logo /> Backtest
+            <Icons.logo /> GXREPLAY
           </h1>
           <span className="home-sub">Manuel replay backtest · Dukascopy 1m bid + ask</span>
           <div className="spacer" />
