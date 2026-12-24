@@ -1,0 +1,28 @@
+# Yayın: Traefik (proxy ağı) arkasında tek container. Alan adı .env dosyasındaki SITE_HOST'tan gelir.
+services:
+  backtest:
+    build: .
+    container_name: backtest
+    restart: unless-stopped
+    volumes:
+      - backtest-data:/data # hesaplar (accounts.db) ve kullanıcı oturumları: yedeklenecek yer
+      - ./bars:/bars:ro # npm run pack çıktısı
+    networks: [proxy]
+    mem_limit: 512m
+    logging:
+      options: { max-size: 10m, max-file: '3' }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.backtest.rule=Host(`${SITE_HOST:?SITE_HOST gerekli}`)
+      - traefik.http.routers.backtest.entrypoints=websecure
+      - traefik.http.routers.backtest.tls=true
+      - traefik.http.routers.backtest.tls.certresolver=le
+      - traefik.http.services.backtest.loadbalancer.server.port=3000
+
+volumes:
+  backtest-data:
+
+networks:
+  proxy:
+    external: true

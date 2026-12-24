@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hesabım | Backtest</title>
+    <meta name="description" content="Hesap ayarları." />
+    <meta name="robots" content="noindex" />
+    <meta property="og:title" content="Hesabım | Backtest" />
+    <meta property="og:description" content="Hesap ayarları." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta name="theme-color" content="#c3c6cb" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c0e12'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%232962ff' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <link rel="stylesheet" href="/site/site.css" />
+    <script type="module" src="/site/forms.ts"></script>
+  </head>
+  <body class="account">
+      <header class="top">
+        <a class="brand" href="/">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#0c0e12" />
+            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#5b86ff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          Backtest
+        </a>
+        <a href="/panel">Panele dön</a>
+      </header>
+      <main>
+        <h1>Hesabım</h1>
+        <p data-email></p>
+        <form data-action="logout" data-then="/">
+          <p class="form-message" role="alert"></p>
+          <button class="button dark" type="submit">Çıkış yap</button>
+        </form>
+        <section>
+          <h2>Parolayı değiştir</h2>
+          <form data-action="password" data-done="Parola değişti. Diğer cihazlardaki girişler kapatıldı.">
+          <div class="field">
+            <label for="old">Mevcut parola</label>
+            <input id="old" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+          </div>
+          <div class="field">
+            <label for="new">Yeni parola</label>
+            <input id="new" name="newPassword" type="password" autocomplete="new-password" required maxlength="200" minlength="8" aria-describedby="new-hint" />
+            <small id="new-hint">En az 8 karakter.</small>
+          </div>
+          <p class="form-message" role="alert"></p>
+            <button class="button dark" type="submit">Parolayı değiştir</button>
+          </form>
+        </section>
+        <section>
+          <h2>Hesabı sil</h2>
+          <p>Hesabın, bütün oturumların ve işlem görüntülerin hemen silinir. Geri alınamaz.</p>
+          <form data-action="delete" data-then="/">
+          <div class="field">
+            <label for="confirm">Mevcut parola</label>
+            <input id="confirm" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+          </div>
+          <p class="form-message" role="alert"></p>
+            <button class="button dark" type="submit">Hesabı kalıcı olarak sil</button>
+          </form>
+        </section>
+      </main>
+  </body>
+</html>

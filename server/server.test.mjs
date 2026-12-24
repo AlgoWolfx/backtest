@@ -1,0 +1,127 @@
+// Sunucuyu gerçekten başlatır (geçici klasör, rastgele kapı) ve hesap modunu dışarıdan dener.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const running = [];
+async function start(env) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-test-'));
+  const child = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: '0', BACKTEST_DATA_DIR: dir, BACKTEST_ACCOUNTS: '', ...env } });
+  running.push({ child, dir });
+  const base = await new Promise((resolve, reject) => {
+    let out = '';
+    child.stdout.on('data', (d) => {
+      out += d;
+      const m = /http:\/\/localhost:\d+/.exec(out);
+      if (m) resolve(m[0]);
+    });
+    child.once('exit', () => reject(new Error('sunucu başlamadı')));
+  });
+  const call = async (method, url, { cookie, body, headers } = {}) => {
+    const r = await fetch(base + url, { method, redirect: 'manual', headers: { ...(cookie ? { cookie } : {}), ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+    const text = await r.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      /* json değil */
+    }
+    return { status: r.status, json, headers: r.headers, cookie: r.headers.get('set-cookie')?.split(';')[0] };
+  };
+  return { call, dir };
+}
+afterAll(async () => {
+  for (const { child, dir } of running) {
+    await new Promise((r) => (child.once('exit', r), child.kill()));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const session = (id, extra = {}) => ({ id, name: id, updatedAt: 1, initialBalance: 1000, trades: [], ...extra });
+
+describe('hesap modu', () => {
+  let s;
+  let ali;
+  let veli;
+  beforeAll(async () => {
+    s = await start({ BACKTEST_ACCOUNTS: '1' });
+    ali = (await s.call('POST', '/api/auth/register', { body: { email: 'Ali@Ornek.com', password: 'parola-ali' } })).cookie;
+    veli = (await s.call('POST', '/api/auth/register', { body: { email: 'veli@ornek.com', password: 'parola-veli' } })).cookie;
+  });
+
+  it('girişsiz hiçbir veri verilmez, panel girişe yönlendirir', async () => {
+    for (const u of ['/api/sessions', '/api/sessions/s1', '/api/symbols', '/api/bars/EURUSD']) expect((await s.call('GET', u)).status).toBe(401);
+    const r = await s.call('GET', '/panel');
+    expect([r.status, r.headers.get('location')]).toEqual([302, '/giris']);
+    expect((await s.call('GET', '/kayit', { cookie: ali })).headers.get('location')).toBe('/panel');
+  });
+
+  it('kullanıcı yalnızca kendi oturumlarını görür, değiştirir ve siler', async () => {
+    expect((await s.call('PUT', '/api/sessions/s1', { cookie: ali, body: session('s1', { name: 'ali' }) })).status).toBe(200);
+    expect((await s.call('GET', '/api/sessions', { cookie: veli })).json).toEqual([]);
+    expect((await s.call('GET', '/api/sessions/s1', { cookie: veli })).status).toBe(404);
+    await s.call('PUT', '/api/sessions/s1', { cookie: veli, body: session('s1', { name: 'veli' }) });
+    await s.call('PUT', '/api/sessions/s1/shots/a.jpg', { cookie: ali, body: 'resim' });
+    expect((await s.call('GET', '/api/sessions/s1/shots/a.jpg', { cookie: veli })).status).toBe(404);
+    await s.call('DELETE', '/api/sessions/s1', { cookie: veli });
+    expect((await s.call('GET', '/api/sessions/s1', { cookie: ali })).json.name).toBe('ali');
+  });
+
+  it('kayıt ve giriş hataları', async () => {
+    const reg = (email, password) => s.call('POST', '/api/auth/register', { body: { email, password } });
+    expect((await reg('ali@ornek.com', 'baska-parola')).status).toBe(409);
+    expect((await reg('gecersiz', 'uzun-parola')).status).toBe(400);
+    expect((await reg('yeni@ornek.com', 'kisa')).status).toBe(400);
+    const login = (email, password) => s.call('POST', '/api/auth/login', { body: { email, password } });
+    const wrong = await login('ali@ornek.com', 'yanlis-parola');
+    const missing = await login('yok@ornek.com', 'yanlis-parola');
+    expect([wrong.status, wrong.json]).toEqual([missing.status, missing.json]);
+    expect((await login(' ALI@ornek.com ', 'parola-ali')).status).toBe(200);
+    expect((await s.call('POST', '/api/auth/login', { body: 'bozuk{' })).status).toBe(400);
+  });
+
+  it('art arda yanlış parola kilitlenir', async () => {
+    const last = [];
+    for (let i = 0; i < 11; i++) last.push((await s.call('POST', '/api/auth/login', { body: { email: 'kilit@ornek.com', password: 'x' } })).status);
+    expect(last.at(9)).toBe(401);
+    expect(last.at(10)).toBe(429);
+  });
+
+  it('çerez HttpOnly; https arkasında Secure; başka siteden yazma reddedilir', async () => {
+    const r = await s.call('POST', '/api/auth/login', { body: { email: 'ali@ornek.com', password: 'parola-ali' }, headers: { 'x-forwarded-proto': 'https' } });
+    expect(r.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Lax;.*Secure/);
+    expect((await s.call('DELETE', '/api/sessions/s1', { cookie: ali, headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403);
+  });
+
+  it('parola değişince eski girişler düşer; çıkış ve hesap silme her şeyi kapatır', async () => {
+    const first = (await s.call('POST', '/api/auth/register', { body: { email: 'can@ornek.com', password: 'parola-can' } })).cookie;
+    await s.call('PUT', '/api/sessions/c1', { cookie: first, body: session('c1') });
+    expect((await s.call('POST', '/api/auth/password', { cookie: first, body: { password: 'yanlis', newPassword: 'yeni-parola' } })).status).toBe(403);
+    const second = (await s.call('POST', '/api/auth/password', { cookie: first, body: { password: 'parola-can', newPassword: 'yeni-parola' } })).cookie;
+    expect((await s.call('GET', '/api/sessions', { cookie: first })).status).toBe(401);
+    expect((await s.call('GET', '/api/sessions', { cookie: second })).json).toHaveLength(1);
+    const before = fs.readdirSync(path.join(s.dir, 'users')).length;
+    expect((await s.call('POST', '/api/auth/delete', { cookie: second, body: { password: 'yeni-parola' } })).status).toBe(200);
+    expect(fs.readdirSync(path.join(s.dir, 'users')).length).toBe(before - 1);
+    expect((await s.call('GET', '/api/sessions', { cookie: second })).status).toBe(401);
+    await s.call('POST', '/api/auth/logout', { cookie: veli, body: {} });
+    expect((await s.call('GET', '/api/sessions', { cookie: veli })).status).toBe(401);
+  });
+
+  it('büyük gövde reddedilir', async () => {
+    expect((await s.call('PUT', '/api/sessions/buyuk', { cookie: ali, body: session('buyuk', { x: 'a'.repeat(5_100_000) }) })).status).toBe(413);
+  });
+});
+
+describe('yerel mod', () => {
+  it('giriş istemez, eskisi gibi tek klasörü kullanır', async () => {
+    const s = await start({});
+    expect((await s.call('GET', '/api/me')).json).toEqual({ accounts: false, user: null });
+    await s.call('PUT', '/api/sessions/s1', { body: session('s1') });
+    expect((await s.call('GET', '/api/sessions')).json).toHaveLength(1);
+    expect(fs.existsSync(path.join(s.dir, 'sessions', 's1.json'))).toBe(true);
+    expect((await s.call('POST', '/api/auth/register', { body: { email: 'a@b.co', password: 'uzun-parola' } })).status).toBe(404);
+  });
+});
