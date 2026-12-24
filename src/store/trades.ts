@@ -5,6 +5,7 @@ import { closeTrade, type Trade, type TradeReview } from '../core/trading';
 import { afterBalanceChange, rollDay } from '../core/account';
 import { get, set, toast, patchSession, exitPriceNow } from './state';
 import { stopPlay } from './replay';
+import { mapDrawing, recordUndo } from './drawings';
 
 export type TradeEvent = { kind: 'open' | 'close'; tradeId: string };
 
@@ -55,6 +56,21 @@ export function saveReview(id: string, review: Omit<TradeReview, 'reviewedAt'>) 
 
 export function setTradeNote(id: string, note: string) {
   patchTrade(id, (t) => ({ ...t, note }));
+}
+
+/** Açık işlemin stopunu girişe çeker (başabaş). Fiyat girişin yanlış tarafındaysa yapılmaz. */
+export function stopToEntry(tradeId: string) {
+  const s = get().session;
+  const tr = s?.trades.find((t) => t.id === tradeId);
+  if (!s || !tr || tr.status !== 'open') return;
+  const px = exitPriceNow(tr);
+  if (px == null || (tr.side === 'long' ? px <= tr.entry : px >= tr.entry)) return toast('Stop girişe çekilemez: işlem şu an kârda değil.', 'error');
+  if (tr.symbol === s.symbol) recordUndo();
+  patchSession((cur) => ({
+    trades: cur.trades.map((t) => (t.id === tradeId ? { ...t, sl: t.entry } : t)),
+    drawings: tr.drawingId ? mapDrawing(cur.drawings, tr.symbol, tr.drawingId, (d) => (d.type === 'long' || d.type === 'short' ? { ...d, sl: tr.entry } : d)) : cur.drawings,
+  }));
+  toast(`${tr.symbol} stopu girişe çekildi.`);
 }
 
 export function closeTradeManual(tradeId: string) {

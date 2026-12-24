@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TIMEFRAMES } from '../../core/timeframes';
 import type { ChartType } from '../../prefs/chartTheme';
-import { closeSession, setChartTheme, setSymbol, setTf, useStore, setSessionSettings } from '../../store';
+import { closeSession, setChartTheme, setOrderPanel, setSymbol, setTf, useStore, setSessionSettings } from '../../store';
 import { Icons } from '../common/icons';
 import { LayoutMenu } from '../chart/LayoutMenu';
 import { toggleFullscreen, useFullscreen } from '../../lib/fullscreen';
@@ -62,6 +62,7 @@ export function TopBar() {
   const symbol = useStore((s) => s.session?.symbol ?? '');
   const tf = useStore((s) => s.session?.tf);
   const panelOpen = useStore((s) => s.panelOpen);
+  const orderPanel = useStore((s) => s.orderPanel);
   const openCount = useStore((s) => s.session?.trades.filter((t) => t.status === 'open' || t.status === 'pending').length ?? 0);
 
   return (
@@ -101,6 +102,9 @@ export function TopBar() {
       </button>
       <button className={`btn ghost ${panelOpen ? 'on' : ''}`} onClick={() => useStore.setState({ panelOpen: !panelOpen })} title="İşlem paneli">
         <Icons.list /> İşlemler{openCount ? <span className="badge">{openCount}</span> : null}
+      </button>
+      <button className={`btn ghost ${orderPanel ? 'on' : ''}`} aria-pressed={orderPanel} onClick={() => setOrderPanel(!orderPanel)} title="Emir paneli (Shift+T)">
+        <Icons.order /> Emir
       </button>
     </header>
   );

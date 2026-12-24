@@ -12,6 +12,7 @@ import { type Session, type Tool } from '../core/types';
 // Store oluşturulurken okunur: aşağıdaki create() çağrısından önce tanımlı olmalı (yoksa TDZ hatası, ayar hiç hatırlanmaz).
 const AUTO_ORDER_KEY = 'backtest.autoOrder';
 const SIZING_KEY = 'backtest.sizing';
+const ORDER_PANEL_KEY = 'backtest.orderPanel';
 
 export interface SessionSummary {
   id: string;
@@ -84,7 +85,10 @@ interface State {
   sizing: 'risk' | 'lots';
   /** Grafikte seçilmekte olan emir (giriş / SL / TP noktaları tıklanır) */
   ticket: Ticket | null;
-  /** data haritasındaki verinin kaynağı */
+  /** Sağdaki emir paneli açık mı (hatırlanır) */
+  orderPanel: boolean;
+  /** Emir panelindeki taslağın grafikte önizlemesi: yalnızca panelle ilgilenilirken dolu */
+  draft: { side: Side; kind: OrderKind; entry: number; sl: number; tp: number } | null;
 }
 
 export const useStore = create<State>(() => ({
@@ -119,6 +123,8 @@ export const useStore = create<State>(() => ({
   autoOrder: loadAutoOrder(),
   sizing: loadSizing(),
   ticket: null,
+  orderPanel: loadOrderPanel(),
+  draft: null,
 }));
 
 export const get = useStore.getState;
@@ -209,6 +215,23 @@ export function setSizing(sizing: 'risk' | 'lots') {
   set({ sizing });
   try {
     localStorage.setItem(SIZING_KEY, sizing);
+  } catch {
+    /* kaydedilemedi */
+  }
+}
+
+function loadOrderPanel(): boolean {
+  try {
+    return (localStorage.getItem(ORDER_PANEL_KEY) ?? (window.innerWidth >= 1200 ? '1' : '0')) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function setOrderPanel(orderPanel: boolean) {
+  set({ orderPanel, draft: null });
+  try {
+    localStorage.setItem(ORDER_PANEL_KEY, orderPanel ? '1' : '0');
   } catch {
     /* kaydedilemedi */
   }

@@ -4,6 +4,7 @@ import { getSymbol } from '../../shared/symbols.js';
 import { aggregate, aggIndexOfM1, revealedCount } from '../core/data';
 import { decideLots, pendingType, widenStop, type Side, type Trade } from '../core/trading';
 import { noteTradingDay } from '../core/account';
+import { tfInfo } from '../core/timeframes';
 import { TOOL_DEFAULTS, loadTemplate } from '../prefs/drawingTemplates';
 import { balanceOf } from '../core/simulate';
 import { type NewDrawing, type Position, type Session } from '../core/types';
@@ -177,6 +178,32 @@ export function ticketClick(price: number, tick: number, makeDrawing: (entry: nu
   set({ ticket: null, selectedId: ok ? dId : null });
 }
 
+/** Emir panelinden: seviyeleri hazır emri çizimiyle birlikte verir. Başarısızsa çizim silinir. */
+export function placePanelOrder(side: Side, kind: Ticket['kind'], entry: number, sl: number, tp: number): boolean {
+  const s = get().session;
+  const barT = lastBarTime();
+  if (!s || barT == null || accountLocked(s)) return false;
+  const id = addDrawing({ type: side, ...TOOL_DEFAULTS[side], entry: { t: barT, p: entry }, sl, tp, tEnd: barT + 25 * tfInfo(s.tf).seconds, riskPct: s.riskPct } as NewDrawing);
+  const ok = placeOrderFromDrawing(id, kind === 'market', get().sizing === 'lots' ? s.lots : undefined);
+  if (!ok) deleteDrawing(id, false);
+  set({ ticket: null, draft: null, selectedId: null });
+  return ok;
+}
+
+/** ATR tabanlı varsayılan stop mesafesi (fiyat): son 14 mumun ortalama aralığının 1.5 katı. */
+export function defaultStop(price: number): number {
+  const s = get().session;
+  const d = currentData();
+  if (!s || !d) return price * 0.002;
+  const agg = aggregate(d, s.tf);
+  const k = aggIndexOfM1(agg, revealedCount(d, s.replayTime) - 1);
+  let sum = 0;
+  let cnt = 0;
+  for (let i = Math.max(0, k - 14); i < k; i++, cnt++) sum += (agg.h[i] - agg.l[i]) / d.scale;
+  const atr = cnt ? sum / cnt : price * 0.002;
+  return Math.max(atr * 1.5, price * 0.0002);
+}
+
 /** Hızlı emir (Shift+Buy/Sell): anlık fiyattan, ATR tabanlı varsayılan SL ve 2R TP ile. */
 export function marketOrder(side: Side) {
   const s = get().session;
@@ -187,11 +214,7 @@ export function marketOrder(side: Side) {
   const agg = aggregate(d, s.tf);
   const r = revealedCount(d, s.replayTime);
   const k = aggIndexOfM1(agg, r - 1);
-  let sum = 0;
-  let cnt = 0;
-  for (let i = Math.max(0, k - 14); i < k; i++, cnt++) sum += (agg.h[i] - agg.l[i]) / d.scale;
-  const atr = cnt ? sum / cnt : price * 0.002;
-  const dist = Math.max(atr * 1.5, price * 0.0002);
+  const dist = defaultStop(price);
   const dir = side === 'long' ? 1 : -1;
   const spec = getSymbol(s.symbol);
   const round = (p: number) => Math.round(p * d.scale) / d.scale;

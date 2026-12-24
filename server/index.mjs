@@ -37,7 +37,7 @@ const limits = {
 /** Hesap modundaki sayfalar. Yerelde her adres doğrudan paneli açar. */
 const PAGES = { '/': '/site/index.html', '/giris': '/site/giris.html', '/kayit': '/site/kayit.html', '/hesap': '/site/hesap.html', '/gizlilik': '/site/gizlilik.html', '/panel': '/index.html' };
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 
 function sendJson(res, status, body) {
   const data = JSON.stringify(body);
@@ -308,7 +308,20 @@ function serveStatic(req, res, pathname) {
     res.writeHead(status, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
     return fs.createReadStream(file).pipe(zlib.createGzip()).pipe(res);
   }
-  res.writeHead(status, headers);
+  // Safari videoyu ancak parça parça (Range) verilirse oynatır.
+  const size = fs.statSync(file).size;
+  const range = type === 'video/mp4' && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+  if (range) {
+    const from = Number(range[1]);
+    const to = Math.min(range[2] ? Number(range[2]) : size - 1, size - 1);
+    if (from > to) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...headers, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': to - from + 1 });
+    return fs.createReadStream(file, { start: from, end: to }).pipe(res);
+  }
+  res.writeHead(status, type === 'video/mp4' ? { ...headers, 'Accept-Ranges': 'bytes', 'Content-Length': size } : headers);
   fs.createReadStream(file).pipe(res);
 }
 

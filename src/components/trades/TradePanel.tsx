@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getSymbol } from '../../../shared/symbols.js';
 import { entryTime, liquidationPnl, openR, type Trade } from '../../core/trading';
 import { fmtMoney, fmtNyShort, fmtPrice, fmtR, reasonLabel } from '../../lib/format';
-import { closeTradeManual, exitPriceNow, setSymbol, useStore } from '../../store';
+import { closeTradeManual, exitPriceNow, setSymbol, stopToEntry, useStore } from '../../store';
 
 const RESULT_LABEL = { win: 'Win', loss: 'Loss', be: 'BE' } as const;
 
@@ -71,7 +71,7 @@ function goTo(t: Trade) {
 }
 
 function OpenTable({ trades }: { trades: Trade[] }) {
-  if (!trades.length) return <div className="empty">Açık pozisyon veya bekleyen emir yok. Long/Short aracıyla çizip "Piyasa emri" veya alttaki Buy/Sell ile açabilirsiniz.</div>;
+  if (!trades.length) return <div className="empty">Açık pozisyon veya bekleyen emir yok. Emir panelinden (Shift+T) ya da Long / Short aracıyla açabilirsin.</div>;
   return (
     <table>
       <thead>
@@ -98,8 +98,10 @@ function OpenTable({ trades }: { trades: Trade[] }) {
           const r = t.status === 'open' && px != null ? openR(spec, t, px) : null;
           return (
             <tr key={t.id} onClick={() => goTo(t)}>
-              <td>{t.symbol}</td>
-              <td className={t.side === 'long' ? 'pos' : 'neg'}>{t.side === 'long' ? 'Long' : 'Short'}</td>
+              <td className="sym">{t.symbol}</td>
+              <td>
+                <span className={`side ${t.side}`}>{t.side === 'long' ? 'Long' : 'Short'}</span>
+              </td>
               <td>{t.status === 'open' ? 'Açık' : `Bekleyen ${t.orderType}`}</td>
               <td>{fmtNyShort(entryTime(t))}</td>
               <td>{t.lots}</td>
@@ -109,7 +111,19 @@ function OpenTable({ trades }: { trades: Trade[] }) {
               <td>{px != null ? fmtPrice(px, spec) : '—'}</td>
               <td>{fmtR(r)}</td>
               <td className={pnl == null ? '' : pnl >= 0 ? 'pos' : 'neg'}>{pnl == null ? '—' : fmtMoney(pnl, true)}</td>
-              <td>
+              <td className="row-acts">
+                {t.status === 'open' && (
+                  <button
+                    className="btn small ghost"
+                    title="Stopu girişe çek"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      stopToEntry(t.id);
+                    }}
+                  >
+                    BE
+                  </button>
+                )}
                 <button
                   className="btn small danger"
                   onClick={(e) => {
@@ -154,8 +168,10 @@ function HistoryTable({ trades }: { trades: Trade[] }) {
           const spec = getSymbol(t.symbol);
           return (
             <tr key={t.id} onClick={() => goTo(t)}>
-              <td>{t.symbol}</td>
-              <td className={t.side === 'long' ? 'pos' : 'neg'}>{t.side === 'long' ? 'Long' : 'Short'}</td>
+              <td className="sym">{t.symbol}</td>
+              <td>
+                <span className={`side ${t.side}`}>{t.side === 'long' ? 'Long' : 'Short'}</span>
+              </td>
               <td>{t.openedAt ? fmtNyShort(entryTime(t)) : '—'}</td>
               <td>{t.closedAt ? fmtNyShort(t.closedAt) : '—'}</td>
               <td>{t.lots}</td>

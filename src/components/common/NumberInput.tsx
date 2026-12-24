@@ -5,7 +5,7 @@ export function NumberInput({ value, onChange, min, step }: { value: number; onC
   useEffect(() => setText(String(value)), [value]);
   const commit = () => {
     const v = Number(text.replace(',', '.'));
-    if (Number.isFinite(v) && (min == null || v >= min)) onChange(v);
+    if (v !== value && Number.isFinite(v) && (min == null || v >= min)) onChange(v); // dokunulmamış alan bir şey değiştirmez
     else setText(String(value));
   };
   return (
