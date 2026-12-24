@@ -4,7 +4,6 @@
 // Fare olayları grafik kapsayıcısında "capture" aşamasında yakalanır; bir çizim yakalandığında
 // olay grafik kütüphanesine iletilmez (grafik kaymaz).
 
-import { luminance } from '../lib/color';
 import type { CanvasRenderingTarget2D } from 'fancy-canvas';
 import type { IPrimitivePaneView, ISeriesPrimitive, ISeriesPrimitiveAxisView, PrimitiveHoveredItem, SeriesAttachedParameter, Time } from 'lightweight-charts';
 import { getSymbol } from '../../shared/symbols.js';
@@ -280,7 +279,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
             if (d.midline) {
               const ym = Math.round((y1 + y2) / 2) + 0.5;
               const mw = d.midWidth ?? 1;
-              ctx.strokeStyle = this.onChart(d.midColor ?? borderCss);
+              ctx.strokeStyle = d.midColor ?? borderCss;
               ctx.lineWidth = mw;
               ctx.setLineDash(d.midStyle ? dashOf(d.midStyle, mw) : [5, 4]);
               ctx.beginPath();
@@ -456,11 +455,6 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     lines.forEach((ln, i) => ctx.fillText(ln, x + (left ? -6 : 6), y0 + lh * (i + 0.5)));
   }
 
-  /** Siyah etiket / orta çizgi koyu grafik zemininde görünmez olmasın. */
-  private onChart(color: string) {
-    return color === '#000000' && luminance(this.c.theme?.background ?? '#636363') < 0.03 ? '#dbdbdb' : color;
-  }
-
   private rectFont(d: Rect) {
     return `${d.italic ? 'italic ' : ''}${d.bold ? 'bold ' : ''}${d.textSize ?? 14}px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif`;
   }
@@ -478,7 +472,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const size = d.textSize ?? 14;
     ctx.save();
     ctx.font = this.rectFont(d);
-    ctx.fillStyle = this.onChart(d.textColor ?? '#ffffff');
+    ctx.fillStyle = d.textColor ?? '#ffffff';
     ctx.textBaseline = 'middle';
     const h = d.hAlign ?? 'right';
     ctx.textAlign = h;
