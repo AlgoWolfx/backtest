@@ -1,4 +1,5 @@
-/* Tanıtım ve hesap sayfaları. Açık gri zemin, beyaz yüzeyler, tek vurgu rengi mavi (yükselen mum).
+/* Tanıtım ve hesap sayfaları. TradingView görünümü: koyu zemin, tek vurgu rengi mavi,
+   mumlar yeşil / kırmızı.
    Köşeler: yüzeyler --r, düğme ve alanlar --r-in. */
 
 @font-face {
@@ -19,22 +20,27 @@
 }
 
 :root {
-  --bg: #f6f7f9;
-  --card: #fff;
-  --ink: #0f1216;
-  --soft: #535a66;
-  --rule: #dfe3e8;
-  --blue: #2b5bd7;
-  --blue-deep: #214bb8;
-  --bad: #b3202c;
-  --r: 24px;
-  --r-in: 12px;
+  --bg: #0e1015;
+  --card: #171a22;
+  --raise: #242833;
+  --ink: #f0f3fa;
+  --soft: #a5abb8;
+  --rule: #2a2e39;
+  --blue: #2962ff;
+  --blue-deep: #1e53e5;
+  --blue-ink: #86a6ff;
+  --up: #089981;
+  --down: #f23645;
+  --sell: #cc3340;
+  --bad: #ff8a94;
+  --r: 20px;
+  --r-in: 10px;
   --pad: clamp(1.25rem, 4.4vw, 4rem);
   /* geniş ekranda içerik 1400px'te durur */
   --edge: max(var(--pad), (100vw - 1400px) / 2);
-  --lift: 0 0 0 1px rgb(15 18 22 / 0.06), 0 28px 56px -28px rgb(28 42 74 / 0.22);
+  --lift: 0 0 0 1px var(--rule), 0 32px 64px -32px rgb(3 5 10 / 0.9);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 * {
@@ -93,7 +99,7 @@ a {
   text-decoration-thickness: 1px;
 }
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--blue-ink);
   outline-offset: 3px;
 }
 .skip {
@@ -105,7 +111,7 @@ a {
   top: 1rem;
   z-index: 5;
   padding: 0.5rem 1rem;
-  background: #fff;
+  background: var(--card);
 }
 .lead {
   max-width: 58ch;
@@ -148,17 +154,24 @@ a {
   transform: none;
 }
 .button.dark {
+  color: #0e1015;
   background: var(--ink);
 }
 .button.dark:hover {
-  background: #2b3038;
+  background: #d4d9e4;
+}
+.button.sell {
+  background: var(--sell);
+}
+.button.sell:hover {
+  background: #b52a37;
 }
 .button.plain {
   color: var(--ink);
-  background: #e9ecf0;
+  background: var(--raise);
 }
 .button.plain:hover {
-  background: #dde1e7;
+  background: #313746;
 }
 .button.big {
   min-height: 3.25rem;
@@ -176,9 +189,9 @@ a {
   gap: 1.5rem;
   min-height: 4.25rem;
   padding: 0 var(--edge);
-  background: rgb(246 247 249 / 0.78);
+  background: rgb(14 16 21 / 0.78);
   backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 -1px 0 rgb(15 18 22 / 0.06);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.07);
 }
 .brand {
   display: inline-flex;
@@ -201,7 +214,7 @@ a {
   text-decoration: none;
 }
 .top a:not(.brand, .button):hover {
-  color: var(--blue);
+  color: var(--blue-ink);
 }
 
 /* ilk ekran: solda söz, sağ kenara dayanan oynanabilir replay */
@@ -257,7 +270,7 @@ a {
   cursor: pointer;
 }
 .again:hover {
-  background: var(--bg);
+  background: var(--raise);
 }
 .replay-chart {
   position: relative;
@@ -301,17 +314,60 @@ figcaption {
   font-size: 0.9375rem;
   color: var(--soft);
 }
-.shot img {
-  width: 100%;
-  border-radius: calc(var(--r) - 8px);
-}
 .shot {
   margin-top: clamp(1.75rem, 3.5vw, 3rem);
 }
-.stage img {
-  border: 8px solid var(--card);
+
+/* filmler: gerçek panel kayıtları; sağ altta durdur / oynat */
+.film {
+  position: relative;
+}
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.shot .film {
+  overflow: hidden;
   border-radius: var(--r);
   box-shadow: var(--lift);
+}
+.film button {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  /* dokunma alanı 44px, görünen daire 28px */
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.5rem;
+  background: rgb(14 16 21 / 0.8) content-box;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.film:hover button,
+.film.paused button,
+.film button:focus-visible {
+  opacity: 1;
+}
+.film button::before {
+  content: '';
+  display: block;
+  width: 0.6rem;
+  height: 0.65rem;
+  margin: auto;
+  border: solid var(--ink);
+  border-width: 0 0.2rem;
+}
+.film.paused button::before {
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  border-width: 0.375rem 0 0.375rem 0.6rem;
+  border-left-color: var(--ink);
+  transform: translateX(2px);
 }
 
 /* özellikler: görüntü kutuda, sözü altında */
@@ -338,34 +394,28 @@ figcaption {
   border-radius: var(--r);
   box-shadow: var(--lift);
 }
-.tile.tint {
-  background: #dbe3f3;
-}
 .cell p {
   margin-top: 0.35rem;
   max-width: 54ch;
   color: var(--soft);
 }
-.charts img {
-  width: 100%;
+.tile .film,
+.tile video {
   height: 100%;
+}
+.tile video {
   object-fit: cover;
-  object-position: left top;
 }
-.order img,
-.templates img {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+.order .tile {
+  padding: 1.5rem 0;
+  background: var(--raise);
+}
+.order video {
+  width: auto;
+  max-width: 100%;
+  margin: auto;
+  object-fit: contain;
   border-radius: var(--r-in);
-  box-shadow: 0 30px 50px -24px rgb(28 42 74 / 0.55);
-  transform: translate(-50%, -50%);
-}
-.order img {
-  width: 14.75rem;
-}
-.templates img {
-  width: min(17rem, 84%);
 }
 .frames .tile {
   display: flex;
@@ -382,7 +432,7 @@ figcaption {
   width: fit-content;
   margin: 1.5rem 1.5rem 0;
   padding: 0.25rem;
-  background: #e9ecf0;
+  background: var(--bg);
   border-radius: var(--r-in);
 }
 .frame-tabs button {
@@ -393,13 +443,12 @@ figcaption {
   color: var(--soft);
   background: none;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   cursor: pointer;
 }
 .frame-tabs button[aria-pressed='true'] {
   color: var(--ink);
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(28 42 74 / 0.18);
+  background: #313746;
 }
 
 /* fon hesabı */
@@ -412,15 +461,33 @@ figcaption {
 .fund .shot {
   margin: 0;
 }
-.fund .shot img {
-  box-shadow: var(--lift);
-}
 .curve {
   margin-top: 2rem;
 }
-.curve img {
+.curve svg {
+  display: block;
   width: 100%;
-  border-radius: calc(var(--r) - 8px);
+  padding: 1.25rem;
+  background: var(--card);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+}
+.curve text {
+  font-size: 13px;
+  fill: var(--soft);
+}
+.curve-grid {
+  stroke: var(--rule);
+}
+.curve-line {
+  fill: none;
+  stroke: #5b86ff;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.curve-end {
+  fill: #5b86ff;
 }
 
 /* veri */
@@ -497,7 +564,7 @@ figcaption {
   transform: rotate(45deg);
 }
 .faq summary:hover {
-  color: var(--blue);
+  color: var(--blue-ink);
 }
 .faq details p {
   max-width: 62ch;
@@ -525,6 +592,7 @@ figcaption {
   font-weight: 640;
 }
 .end .button {
+  color: #0e1015;
   background: #fff;
 }
 .end .button:hover {
@@ -567,7 +635,7 @@ figcaption {
   text-decoration: none;
 }
 .foot nav a:hover {
-  color: var(--blue);
+  color: var(--blue-ink);
 }
 .foot-end {
   display: flex;
@@ -655,12 +723,12 @@ form {
   width: 100%;
   min-height: 3.25rem;
   padding: 0 1rem;
-  border: 1px solid #868e9b;
+  border: 1px solid #6b7385;
   border-radius: var(--r-in);
   font: inherit;
   font-size: 1.0625rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--bg);
 }
 .field input:focus-visible {
   outline-offset: 0;
@@ -682,14 +750,14 @@ form {
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--blue-ink);
   background: none;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   cursor: pointer;
 }
 .secret button:hover {
-  background: var(--bg);
+  background: var(--raise);
 }
 .field-error,
 .form-message {
@@ -747,7 +815,7 @@ form {
 /* görüntüler ekrana girerken yerine oturur; desteklemeyen tarayıcıda sabittir */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .stage img,
+    .stage .film,
     .tile,
     .fund .shot,
     .markets {
@@ -815,9 +883,8 @@ form {
   .replay-about {
     padding-inline: 1rem;
   }
-  .stage img {
-    border-width: 4px;
-    border-radius: 14px;
+  .shot .film {
+    border-radius: 12px;
   }
   .bento {
     grid-template-columns: minmax(0, 1fr);
@@ -852,6 +919,7 @@ form {
     scroll-behavior: auto;
   }
   .button,
+  .film button,
   .faq summary::after {
     transition: none;
   }
@@ -867,7 +935,13 @@ form {
 }
 @media (prefers-contrast: more) {
   :root {
-    --soft: #24282f;
+    --soft: #dde1ea;
     --rule: #868e9b;
+  }
+}
+/* dokunmatik ekranda üzerine gelme yok: düğme hep görünür */
+@media (hover: none) {
+  .film button {
+    opacity: 0.85;
   }
 }

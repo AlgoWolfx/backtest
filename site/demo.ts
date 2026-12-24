@@ -16,8 +16,12 @@ const bars = data.bars as Bar[];
 const PIP = 10; // fiyatlar 5 basamaklı tam sayı
 const STOP = 10 * PIP;
 const TARGET = 2 * STOP;
-const BLUE = '#2b5bd7';
-const INK = '#0f1216';
+const UP = '#089981';
+const DOWN = '#f23645';
+const BLUE = '#2962ff';
+const INK = '#e3e6ec';
+const SOFT = '#8d93a1';
+const FOOT = 26; // zaman ekseni
 
 const canvas = document.querySelector<HTMLCanvasElement>('.replay canvas')!;
 const status = document.querySelector<HTMLElement>('.replay-status')!;
@@ -63,9 +67,11 @@ const hi = new Spring(0);
 const lo = new Spring(0);
 
 const layout = () => {
-  const w = canvas.clientWidth;
-  const narrow = w < 560;
-  return { w, h: canvas.clientHeight, line: Math.round(w * (narrow ? 0.76 : 0.68)), step: narrow ? 8 : Math.max(9, Math.min(13, w / 80)) };
+  const full = canvas.clientWidth;
+  const narrow = full < 560;
+  const axis = narrow ? 58 : 68; // fiyat ekseni
+  const w = full - axis;
+  return { full, axis, w, h: canvas.clientHeight - FOOT, line: Math.round(w * (narrow ? 0.74 : 0.7)), step: narrow ? 8 : Math.max(9, Math.min(13, w / 80)) };
 };
 
 function aim() {
@@ -84,20 +90,20 @@ function aim() {
 }
 
 function draw() {
-  const { w, h, line, step } = layout();
+  const { full, axis, w, h, line, step } = layout();
   const dpr = devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+  if (canvas.width !== Math.round(full * dpr) || canvas.height !== Math.round((h + FOOT) * dpr)) {
+    canvas.width = Math.round(full * dpr);
+    canvas.height = Math.round((h + FOOT) * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#eceff3'; // açılmamış taraf
+  ctx.clearRect(0, 0, full, h + FOOT);
+  ctx.fillStyle = 'rgb(255 255 255 / 0.035)'; // açılmamış taraf
   ctx.fillRect(line, 0, w - line, h);
-  const y = (v: number) => 34 + ((hi.x - v) / (hi.x - lo.x || 1)) * (h - 58);
+  const y = (v: number) => 28 + ((hi.x - v) / (hi.x - lo.x || 1)) * (h - 56);
   const x = (i: number) => line - (scroll.x - i) * step;
-  ctx.font = '550 13px Archivo, sans-serif';
   ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
 
   // işlem kutusu: açıkken hedef ve stop bölgesi kapalı alana uzanır, kapanınca çıkış mumunda biter
   const box = pos ?? done;
@@ -111,50 +117,70 @@ function draw() {
       ctx.fillRect(x0, Math.min(y(box.entry), y(to)), x1 - x0, Math.abs(y(to) - y(box.entry)));
     };
     if (x1 > x0) {
-      zone(target, 'rgb(43 91 215 / 0.16)');
-      zone(stop, 'rgb(15 18 22 / 0.12)');
-      ctx.fillStyle = INK;
-      for (const [v, label] of [
-        [target, 'Hedef'],
-        [box.entry, 'Giriş'],
-        [stop, 'Stop'],
+      zone(target, 'rgb(8 153 129 / 0.22)');
+      zone(stop, 'rgb(242 54 69 / 0.2)');
+      ctx.font = '600 13px Archivo, sans-serif';
+      for (const [v, label, color] of [
+        [target, 'Hedef', '#3cc9b0'],
+        [box.entry, 'Giriş', INK],
+        [stop, 'Stop', '#ff7a85'],
       ] as const) {
+        ctx.fillStyle = color;
         ctx.fillRect(x0, Math.round(y(v)), x1 - x0, 1);
-        if (!box.closed) ctx.fillText(w < 560 ? label : `${label} ${price(v)}`, line + 14, y(v) + (v === Math.min(target, stop) ? -12 : 12));
+        if (!box.closed) ctx.fillText(label, line + 12, y(v) + (v === Math.min(target, stop) ? -12 : 13));
       }
     }
     if (box.closed) {
-      ctx.fillStyle = box.closed.r > 0 ? BLUE : INK;
-      ctx.font = `680 ${w < 560 ? 20 : 56}px Archivo, sans-serif`;
+      ctx.fillStyle = box.closed.r > 0 ? '#22b99f' : '#ff5966';
+      ctx.font = `680 ${full < 560 ? 20 : 52}px Archivo, sans-serif`;
       ctx.fillText(rText(box.closed.r), line + 14, h / 2);
-      ctx.font = '550 13px Archivo, sans-serif';
     }
   }
 
   // mumlar
-  const body = Math.max(3, Math.round(step * 0.66));
+  const body = Math.max(3, Math.round(step * 0.7));
   for (let i = Math.max(0, Math.floor(scroll.x - line / step) - 1); i < shown; i++) {
     const [o, hh, l, c] = bars[i];
     const cx = Math.round(x(i) + step / 2);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = c >= o ? UP : DOWN;
     ctx.fillRect(cx, y(hh), 1, Math.max(1, y(l) - y(hh)));
     const top = Math.round(y(Math.max(o, c)));
-    const height = Math.max(1, Math.round(y(Math.min(o, c))) - top);
-    const left = cx - Math.floor(body / 2);
-    ctx.fillRect(left, top, body, height);
-    if (c >= o && height > 2) {
-      ctx.fillStyle = BLUE;
-      ctx.fillRect(left + 1, top + 1, body - 2, height - 2);
-    }
+    ctx.fillRect(cx - Math.floor(body / 2), top, body, Math.max(1, Math.round(y(Math.min(o, c))) - top));
   }
 
-  // replay çizgisi, New York saati ve son fiyat
-  ctx.fillStyle = INK;
-  ctx.fillRect(Math.round(line), 0, 1, h);
-  ctx.textAlign = 'right';
-  ctx.fillText(`New York ${clock.format((data.first + shown * 300) * 1000)}`, line - 12, 12);
-  ctx.textAlign = 'left';
-  if (!pos && !done) ctx.fillText(price(bars[shown - 1][3]), line + 14, y(bars[shown - 1][3]));
+  // eksenler: fiyat sağda, New York saati altta
+  ctx.clearRect(w, 0, axis, h + FOOT);
+  ctx.fillStyle = '#2a2e39';
+  ctx.fillRect(w, 0, 1, h);
+  ctx.fillRect(0, h, full, 1);
+  ctx.font = '500 12px Archivo, sans-serif';
+  ctx.fillStyle = SOFT;
+  const gap = [5, 10, 20, 50, 100].map((n) => n * PIP).find((n) => (n / (hi.x - lo.x || 1)) * (h - 56) > 44) ?? 100 * PIP;
+  for (let v = Math.ceil((lo.x - gap) / gap) * gap; v <= hi.x + gap; v += gap) if (y(v) > 10 && y(v) < h - 8 && Math.abs(y(v) - y(bars[shown - 1][3])) > 17) ctx.fillText(price(v), w + 8, y(v));
+  ctx.textAlign = 'center';
+  for (let i = Math.max(0, Math.floor(scroll.x - line / step)); i < shown - 5; i++) {
+    const t = data.first + i * 300;
+    if (t % 3600 === 0 && x(i) > 20) ctx.fillText(clock.format(t * 1000), x(i) + step / 2, h + FOOT / 2 + 1);
+  }
+
+  // replay çizgisi ve anlık fiyat
+  ctx.fillStyle = BLUE;
+  ctx.fillRect(Math.round(line), 0, 2, h);
+  const tag = (cx: number, cy: number, tw: number, text: string, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(cx - tw / 2, cy - 10, tw, 20, 4);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = '600 12px Archivo, sans-serif';
+    ctx.fillText(text, cx, cy + 1);
+  };
+  tag(Math.round(line), h + FOOT / 2, 46, clock.format((data.first + shown * 300) * 1000), BLUE);
+  const [o, , , c] = bars[shown - 1];
+  const now = c >= o ? UP : '#cf2d3b';
+  ctx.fillStyle = now;
+  for (let i = 0; i < w; i += 5) ctx.fillRect(i, Math.round(y(c)), 2, 1);
+  tag(w + axis / 2, y(c), axis - 6, price(c), now === UP ? '#067a67' : now);
 }
 
 let frame = 0;

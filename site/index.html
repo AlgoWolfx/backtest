@@ -9,8 +9,8 @@
     <meta property="og:description" content="Gerçek 1 dakikalık bid ve ask verisinde mumları tek tek aç, emrini gir, sonucu gör. Tarayıcıda çalışır, ücretsizdir." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
-    <meta name="theme-color" content="#f6f7f9" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f1216'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%237d9fff' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <meta name="theme-color" content="#0e1015" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232962ff'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%23fff' stroke-width='3' stroke-linecap='round'/></svg>" />
     <link rel="stylesheet" href="/site/site.css" />
     <script type="module" src="/site/demo.ts"></script>
     <script type="module" src="/site/live.ts"></script>
@@ -20,8 +20,8 @@
       <header class="top">
         <a class="brand" href="/">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#0f1216" />
-            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
+            <rect width="32" height="32" rx="8" fill="#2962ff" />
+            <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#fff" stroke-width="3" stroke-linecap="round" />
           </svg>
           GXREPLAY
         </a>
@@ -51,7 +51,7 @@
           </div>
           <p class="replay-status" role="status">Pozisyon yok. Al, sat ya da bekle.</p>
           <div class="replay-bar">
-            <button class="button plain" type="button" data-side="short">Sat</button>
+            <button class="button sell" type="button" data-side="short">Sat</button>
             <button class="button" type="button" data-side="long">Al</button>
             <button class="button dark" type="button" data-next>Sonraki mum</button>
           </div>
@@ -64,8 +64,11 @@
         <h2>Alıştığın grafik, saati senin elinde.</h2>
         <p class="lead">Tarihi ve New York saatini seç, oradan başla. Mum mum ilerle, oynat ya da sıradaki seansa atla.</p>
         <figure class="shot stage">
-          <img src="/site/panel.webp" width="2160" height="1215" alt="Panel: EURUSD 5 dakikalık grafik, sağda emir paneli ve kârda açık bir long işlem" loading="lazy" />
-          <figcaption>Yukarıdaki denemenin aynı günü, panelde.</figcaption>
+          <div class="film panel">
+            <video src="/site/film/panel.mp4" poster="/site/film/panel.webp" width="1600" height="900" aria-label="Panel: 2R hedef seçilir, Buy Market ile girilir, mumlar ilerler ve işlem hedefte +2R ile kapanır" muted loop playsinline preload="none"></video>
+            <button type="button" aria-label="Animasyonu durdur"></button>
+          </div>
+          <figcaption>Gerçek panelden kayıt: yukarıdaki denemenin aynı günü.</figcaption>
         </figure>
       </section>
 
@@ -73,17 +76,32 @@
         <h2>Bir backtest için gerekenler hazır.</h2>
         <div class="bento">
           <article class="cell charts">
-            <div class="tile"><img src="/site/dort-ekran.webp" width="1600" height="887" alt="Yan yana dört grafik: EURUSD, GBPUSD, altın ve dolar endeksi" loading="lazy" /></div>
+            <div class="tile">
+              <div class="film four">
+                <video src="/site/film/four.mp4" poster="/site/film/four.webp" width="1216" height="672" aria-label="Yan yana dört grafik aynı anda ilerliyor: EURUSD, GBPUSD, altın ve dolar endeksi" muted loop playsinline preload="none"></video>
+                <button type="button" aria-label="Animasyonu durdur"></button>
+              </div>
+            </div>
             <h3>Dört grafik, tek saat</h3>
             <p>Farklı pariteleri ve zaman dilimlerini yan yana aç. Hepsi aynı anda ilerler.</p>
           </article>
           <article class="cell order">
-            <div class="tile tint"><img src="/site/emir.webp" width="582" height="1062" alt="Emir paneli: Buy ve Sell fiyatı, stop, hedef, risk yüzdesi, lot ve hesaplanan tutarlar" loading="lazy" /></div>
+            <div class="tile">
+              <div class="film order">
+                <video src="/site/film/order.mp4" poster="/site/film/order.webp" width="584" height="1062" aria-label="Emir paneli: risk ve hedef oranı değiştikçe lot, risk ve hedef tutarı yeniden hesaplanıyor" muted loop playsinline preload="none"></video>
+                <button type="button" aria-label="Animasyonu durdur"></button>
+              </div>
+            </div>
             <h3>Riskini yaz, lotu o hesaplasın</h3>
             <p>Stopu ve hedefi fiyatla, pip ile ya da R ile gir. Kaybedeceğin tutarı emirden önce gör.</p>
           </article>
           <article class="cell templates">
-            <div class="tile tint"><img src="/site/sablon.webp" width="696" height="1086" alt="Çizim şablonları menüsü: Bull OB, Bear OB, breaker, BISI, SIBI, IFVG ve BPR" loading="lazy" /></div>
+            <div class="tile">
+              <div class="film tpl">
+                <video src="/site/film/tpl.mp4" poster="/site/film/tpl.webp" width="856" height="960" aria-label="Grafikte bir kutu çizilir, şablon menüsünden Bull OB seçilir" muted loop playsinline preload="none"></video>
+                <button type="button" aria-label="Animasyonu durdur"></button>
+              </div>
+            </div>
             <h3>ICT şablonları</h3>
             <p>Order block, breaker, FVG ve likidite seviyeleri hazır gelir. Rengini ve adını değiştir, kendininkini kaydet.</p>
           </article>
@@ -108,12 +126,22 @@
           <h2>Fon hesabını önce burada patlat.</h2>
           <p class="lead">Kâr hedefini, günlük kaybı ve en yüksek kaybı kendi firmanın kurallarına göre gir. Limitler açık pozisyon dahil her dakika denetlenir. Aşarsan pozisyonlar kapanır ve hesap patlar.</p>
           <figure class="curve">
-            <img src="/site/bakiye.webp" width="1135" height="603" alt="Örnek bir oturumun 26 işlemlik bakiye eğrisi" loading="lazy" />
+            <svg viewBox="0 0 560 300" role="img" aria-label="Örnek bir oturumun 26 işlemlik bakiye eğrisi: 100.000 dolardan 106.918 dolara">
+              <defs><linearGradient id="alan" x2="0" y2="1"><stop stop-color="#2962ff" stop-opacity="0.35" /><stop offset="1" stop-color="#2962ff" stop-opacity="0" /></linearGradient></defs>
+              <text x="0" y="227.7">$100.000</text><path class="curve-grid" d="M64 223.7H560" /><text x="0" y="143.0">$104.000</text><path class="curve-grid" d="M64 139.0H560" /><text x="0" y="58.3">$108.000</text><path class="curve-grid" d="M64 54.3H560" />
+              <text x="64" y="294">başlangıç</text><text x="546" y="294" text-anchor="end">26. işlem</text>
+              <path class="curve-fill" fill="url(#alan)" d="M64.0 223.7 L82.5 244.8 L101.1 203.0 L119.6 160.3 L138.2 116.8 L156.7 72.8 L175.2 95.4 L193.8 117.8 L212.3 140.0 L230.8 161.9 L249.4 183.7 L267.9 205.1 L286.5 226.4 L305.0 184.3 L323.5 141.3 L342.1 97.5 L360.6 119.9 L379.2 142.0 L397.7 98.0 L416.2 120.5 L434.8 76.2 L453.3 31.0 L471.8 53.9 L490.4 76.6 L508.9 99.3 L527.5 121.5 L546.0 77.2 V266 H64 Z" />
+              <path class="curve-line" pathLength="1" d="M64.0 223.7 L82.5 244.8 L101.1 203.0 L119.6 160.3 L138.2 116.8 L156.7 72.8 L175.2 95.4 L193.8 117.8 L212.3 140.0 L230.8 161.9 L249.4 183.7 L267.9 205.1 L286.5 226.4 L305.0 184.3 L323.5 141.3 L342.1 97.5 L360.6 119.9 L379.2 142.0 L397.7 98.0 L416.2 120.5 L434.8 76.2 L453.3 31.0 L471.8 53.9 L490.4 76.6 L508.9 99.3 L527.5 121.5 L546.0 77.2" />
+              <circle class="curve-end" cx="546.0" cy="77.2" r="4.5" />
+            </svg>
             <figcaption>Her oturumun kazanma oranı, toplam R’si, düşüşü ve günlüğü ayrı tutulur. Eğri örnek bir oturumdan.</figcaption>
           </figure>
         </div>
         <figure class="shot">
-          <img src="/site/fon.webp" width="1508" height="825" alt="Yeni oturum: fon değerlendirmesi hazır ayarları, kâr hedefi, günlük ve en yüksek kayıp alanları" loading="lazy" />
+          <div class="film fon">
+            <video src="/site/film/fon.mp4" poster="/site/film/fon.webp" width="1006" height="716" aria-label="Yeni oturum: fon değerlendirmesi ayarı değiştikçe kâr hedefi, günlük kayıp ve patlama tabanı güncelleniyor" muted loop playsinline preload="none"></video>
+            <button type="button" aria-label="Animasyonu durdur"></button>
+          </div>
           <figcaption>Hazır ayarlar genel örnektir, belirli bir firmanın kuralı değildir.</figcaption>
         </figure>
       </section>
@@ -184,7 +212,7 @@
           <a class="brand" href="/">
             <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
               <rect width="32" height="32" rx="6" fill="#0f1216" />
-              <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#7d9fff" stroke-width="3" stroke-linecap="round" />
+              <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#fff" stroke-width="3" stroke-linecap="round" />
             </svg>
             GXREPLAY
           </a>

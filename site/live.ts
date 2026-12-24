@@ -1,4 +1,4 @@
-// Kendi kendine ilerleyen iki küçük grafik; veri, ana sayfadaki denemeyle aynı gerçek mumlar.
+// Ana sayfadaki filmler (gerçek panel kayıtları), bakiye eğrisi ve kendi kendine ilerleyen iki küçük grafik; veri, ana sayfadaki denemeyle aynı gerçek mumlar.
 //   data-live="tf":     aynı gün, sırayla 5m, 15m, 30m, 1H mumlarla (düğmeyle de seçilir)
 //   data-live="replay": hesap sayfalarında mum mum açılan gün
 // Ekranda değilken durur; hareket azaltılmışsa sabit kalır.
@@ -36,22 +36,22 @@ function paint(canvas: HTMLCanvasElement, bars: Bar[], line: number, step: numbe
   const low = Math.min(...seen.map((b) => b[2]));
   const y = (v: number) => 24 + ((top - v) / (top - low)) * (h - 48);
   if (line < 1) {
-    ctx.fillStyle = '#eceff3'; // açılmamış taraf
+    ctx.fillStyle = 'rgb(255 255 255 / 0.035)'; // açılmamış taraf
     ctx.fillRect(end, 0, w - end, h);
   }
   const body = Math.max(3, Math.round(step * 0.64));
-  const [ink, blue] = [css('--ink'), css('--blue')];
+  const [down, up] = [css('--down'), css('--up')];
   seen.forEach(([o, hh, l, c], i) => {
     const cx = Math.round(end - (seen.length - i) * step + step / 2);
     const mid = y((o + c) / 2);
     const at = (v: number) => mid + (y(v) - mid) * fill;
-    ctx.fillStyle = c >= o ? blue : ink;
+    ctx.fillStyle = c >= o ? up : down;
     ctx.fillRect(cx, at(hh), 1, Math.max(1, at(l) - at(hh)));
     ctx.fillRect(cx - Math.floor(body / 2), at(Math.max(o, c)), body, Math.max(1, at(Math.min(o, c)) - at(Math.max(o, c))));
   });
   if (line < 1) {
-    ctx.fillStyle = ink;
-    ctx.fillRect(Math.round(end), 0, 1, h);
+    ctx.fillStyle = css('--blue');
+    ctx.fillRect(Math.round(end), 0, 2, h);
   }
 }
 
@@ -104,4 +104,42 @@ if (replay) {
     draw();
   });
   new ResizeObserver(draw).observe(replay);
+}
+
+/* Filmler yalnızca ekrandayken oynar; hareket azaltılmışsa ziyaretçi başlatana kadar ilk kare durur. */
+for (const film of document.querySelectorAll<HTMLElement>('.film')) {
+  const video = film.querySelector('video')!;
+  const button = film.querySelector('button')!;
+  let wanted = !calm;
+  let seen = false;
+  const sync = () => {
+    if (wanted && seen) video.play().catch(() => {}); // tarayıcı izin vermezse poster kalır
+    else video.pause();
+    film.classList.toggle('paused', !wanted);
+    button.setAttribute('aria-label', wanted ? 'Animasyonu durdur' : 'Animasyonu oynat');
+  };
+  button.addEventListener('click', () => {
+    wanted = !wanted;
+    sync();
+  });
+  new IntersectionObserver(
+    ([e]) => {
+      seen = e.isIntersecting;
+      sync();
+    },
+    { threshold: 0.25 },
+  ).observe(film);
+}
+
+const curve = document.querySelector<SVGSVGElement>('.curve svg');
+if (curve && !calm) {
+  new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      curve.querySelector('.curve-line')!.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 2200, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' });
+      curve.querySelector('.curve-fill')!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], 2600);
+      curve.querySelector('.curve-end')!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.92 }, { opacity: 1 }], 2300);
+    },
+    { threshold: 0.5 },
+  ).observe(curve);
 }
