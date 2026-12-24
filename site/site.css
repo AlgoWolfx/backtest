@@ -604,57 +604,106 @@ figcaption {
   font-size: 0.9375rem;
 }
 
-/* kayıt ve giriş: solda form, sağda mum mum açılan gün */
+/* kayıt ve giriş: panelin kendisi gibi; solda mum mum açılan gün, emir panelinin yerinde form */
 .auth {
   display: grid;
-  grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+  grid-template: auto 1fr / minmax(0, 1fr) minmax(24rem, 28rem);
   min-height: 100dvh;
 }
 .auth .top {
   position: static;
-  padding: 0 clamp(1.25rem, 4vw, 4rem);
-  background: none;
+  grid-column: 1 / -1;
+  min-height: 3.5rem;
+  padding: 0 1.25rem;
+  background: var(--card);
   backdrop-filter: none;
   box-shadow: none;
+  border-bottom: 1px solid var(--rule);
+}
+.auth .brand {
+  margin-right: 0.5rem;
+}
+.auth-symbol {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.auth-symbol b {
+  color: var(--ink);
+}
+.auth-symbol span {
+  margin-left: 0.75rem;
+}
+.auth .ohlc {
+  display: flex;
+  gap: 0.85rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.auth .ohlc b {
+  font-weight: 500;
 }
 .auth main {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, 26rem + 2.5rem);
-  padding: 2rem 1.25rem 5rem;
+  grid-area: 2 / 2;
+  padding: clamp(1.5rem, 6vh, 4rem) clamp(1.25rem, 2.6vw, 2.5rem) 2rem;
+  background: var(--card);
+  border-left: 1px solid var(--rule);
 }
 .auth h1 {
-  font-size: clamp(2.25rem, 3.4vw, 3rem);
+  font-size: clamp(1.625rem, 2vw, 1.875rem);
+  line-height: 1.15;
+  letter-spacing: -0.022em;
 }
 .auth .lead {
-  margin-top: 0.75rem;
+  margin-top: 0.6rem;
+  font-size: 1rem;
 }
 .auth form {
-  margin: 2rem 0 1.5rem;
+  margin: 1.75rem 0 1.25rem;
 }
 .auth main > p:last-child {
+  font-size: 0.9375rem;
   color: var(--soft);
+}
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  margin-bottom: clamp(1.75rem, 5vh, 3rem);
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.switch a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--soft);
+  text-decoration: none;
+  border-radius: var(--r-in);
+}
+.switch a:hover {
+  color: var(--ink);
+}
+.switch a:active {
+  transform: scale(0.98);
+}
+.switch [aria-current] {
+  color: var(--ink);
+  background: var(--raise);
 }
 .scene {
-  grid-area: 1 / 2 / -1 / 3;
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--card);
-  border-radius: var(--r) 0 0 var(--r);
-  box-shadow: var(--lift);
-}
-.scene canvas {
-  flex: 1;
-  width: 100%;
+  grid-area: 2 / 1;
+  position: relative;
   min-height: 0;
 }
-.scene p {
-  padding: 1.25rem 2rem 1.75rem;
-  color: var(--soft);
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 form,
@@ -811,17 +860,26 @@ form {
 }
 @media (max-width: 800px) {
   .links,
-  .scene {
+  .auth-symbol span,
+  .auth .ohlc {
     display: none;
   }
   .top {
     gap: 1rem;
   }
   .auth {
-    grid-template: auto 1fr / minmax(0, 1fr);
+    grid-template: auto auto minmax(16rem, 1fr) / minmax(0, 1fr);
   }
   .auth main {
-    align-self: start;
+    grid-area: auto;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .auth .brand {
+    margin-right: auto;
+  }
+  .scene {
+    grid-area: auto;
   }
   .replay {
     margin: 0 calc(0.5rem - var(--pad));

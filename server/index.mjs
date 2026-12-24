@@ -117,13 +117,14 @@ function listSessions(dir) {
         const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
         const closed = (s.trades || []).filter((t) => t.status === 'closed');
         const pnl = closed.reduce((a, t) => a + (t.pnl || 0), 0);
-        return { id: s.id, name: s.name, symbol: s.symbol, replayTime: s.replayTime, startTime: s.startTime, updatedAt: s.updatedAt, initialBalance: s.initialBalance, balance: s.initialBalance + pnl, trades: closed.length, closedTrades: closed, accountStatus: s.account?.state?.status ?? null, accountType: s.account?.rules?.type ?? null };
+        return { id: s.id, name: s.name, symbol: s.symbol, replayTime: s.replayTime, startTime: s.startTime, updatedAt: s.updatedAt, initialBalance: s.initialBalance, balance: s.initialBalance + pnl, trades: closed.length, closedTrades: closed, accountStatus: s.account?.state?.status ?? null, accountType: s.account?.rules?.type ?? null, targetPct: s.account?.rules?.profitTargetPct ?? null, preview: s.preview };
       } catch {
         return null;
       }
     })
     .filter(Boolean)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
 }
 
 const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';

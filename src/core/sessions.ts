@@ -380,3 +380,39 @@ export function nextBoundary(s: Pick<SessionSettings, 'sessions'>, replayTime: n
   const nowMin = Math.floor((((toNyLocal(replayTime) % DAY) + DAY) % DAY) / 60);
   return bs.find((b) => b.h * 60 + b.m > nowMin) ?? bs[0];
 }
+
+// ---------------------------------------------------------------- gün şeridi
+
+export const DAY_MIN = 24 * 60;
+const STRIP_START = 17 * 60; // forex günü NY 17:00'de başlar
+
+/** Gün şeridindeki bir parça: 17:00'den itibaren dakika. Gece 17:00'yi aşan seans iki parçaya bölünür. */
+export interface StripPart {
+  def: SessionDef;
+  from: number;
+  to: number;
+  /** Seansın gerçek bitişi (bölünmüşse gün sonunu aşar) */
+  end: number;
+  /** Ad bu parçaya yazılır (bölünmüş seansta uzun parça) */
+  label: boolean;
+}
+
+export const stripMinute = (utc: number) => (((Math.floor(toNyLocal(utc) / 60) - STRIP_START) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+
+/** Görünür seansların gün şeridindeki yerleri, ayarlardaki sırayla. */
+export function sessionStrip(sessions: SessionDef[]): StripPart[] {
+  return sessions.flatMap((def) => {
+    const s = parseHm(def.start);
+    const e = parseHm(def.end);
+    if (!def.show || s == null || e == null || s === e) return [];
+    const from = (s - STRIP_START + DAY_MIN) % DAY_MIN;
+    const end = from + ((e - s + DAY_MIN) % DAY_MIN);
+    if (end <= DAY_MIN) return [{ def, from, to: end, end, label: true }];
+    const over = end - DAY_MIN;
+    const first = DAY_MIN - from > over;
+    return [
+      { def, from, to: DAY_MIN, end, label: first },
+      { def, from: 0, to: over, end: over, label: !first },
+    ];
+  });
+}

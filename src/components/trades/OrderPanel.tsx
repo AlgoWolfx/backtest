@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { getSymbol } from '../../../shared/symbols.js';
 import { planOrder, type OrderForm } from '../../core/orderPlan';
-import { liquidationPnl, openR, type Side } from '../../core/trading';
+import { liquidationPnl, openR, type Side, type Trade } from '../../core/trading';
 import { fmtMoney, fmtPrice, fmtR } from '../../lib/format';
 import { balanceOf, cancelTicket, closeTradeManual, defaultStop, lastQuote, placePanelOrder, setAutoOrder, setLots, setOrderPanel, setRiskPct, setSizing, setSlBuffer, startTicket, stopToEntry, exitPriceNow, useStore, type OrderKind } from '../../store';
 import { Icons } from '../common/icons';
@@ -221,6 +221,28 @@ export function OrderPanel() {
   );
 }
 
+/** Fiyatın stop ile hedef arasındaki yeri; girişten bu yana gidilen kısım dolu. */
+function TradeTrack({ t, px }: { t: Trade; px: number }) {
+  const { sl, tp } = t;
+  if (sl == null || tp == null || sl === tp) return null;
+  const at = (v: number) => Math.max(0, Math.min(1, (v - sl) / (tp - sl)));
+  const [entry, now] = [at(t.entry), at(px)];
+  const spec = getSymbol(t.symbol);
+  return (
+    <div className="op-track">
+      <div>
+        <i className={now >= entry ? 'up' : 'down'} style={{ transform: `translateX(${Math.min(entry, now) * 100}%) scaleX(${Math.abs(now - entry)})` }} />
+        <i className="at-entry" style={{ transform: `translateX(${entry * 100}%)` }} />
+        <i className="at-now" style={{ transform: `translateX(${now * 100}%)` }} />
+      </div>
+      <small>
+        <span>Stop {fmtPrice(sl, spec)}</span>
+        <span>Hedef {fmtPrice(tp, spec)}</span>
+      </small>
+    </div>
+  );
+}
+
 /** Açık işlemler ve bekleyen emirler: K/Z, R, stopu girişe çek, kapat. */
 function ActiveTrades() {
   const trades = useStore((s) => s.session!.trades);
@@ -253,6 +275,7 @@ function ActiveTrades() {
                 <small>{t.status === 'pending' ? `Bekleyen ${t.orderType}` : 'Fiyat yok'}</small>
               )}
             </div>
+            {px != null && <TradeTrack t={t} px={px} />}
             <div className="op-acts">
               {t.status === 'open' && <button onClick={() => stopToEntry(t.id)}>Stopu girişe çek</button>}
               <button onClick={() => closeTradeManual(t.id)}>{t.status === 'open' ? 'Kapat' : 'İptal et'}</button>

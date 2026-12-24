@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { revealedCount, type M1Data, type SymbolInfo } from '../core/data';
 import { loadTheme, type ChartTheme } from '../prefs/chartTheme';
+import type { SessionPreview } from '../core/preview';
 import { loadSessionSettings } from '../prefs/sessionSettings';
 import { type SessionSettings } from '../core/sessions';
 import { type Side, type Trade } from '../core/trading';
@@ -28,6 +29,10 @@ export interface SessionSummary {
   closedTrades?: Trade[];
   accountStatus: 'active' | 'failed' | 'passed' | null;
   accountType: 'personal' | 'prop' | null;
+  /** Fon hesabının kâr hedefi (%); yoksa null */
+  targetPct?: number | null;
+  /** Yalnızca son oturumda gelir */
+  preview?: SessionPreview;
 }
 
 export type OrderKind = 'market' | 'limit' | 'stop';

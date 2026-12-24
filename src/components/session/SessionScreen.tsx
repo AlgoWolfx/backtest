@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { createSession, useStore } from '../../store';
 import { DATA_SOURCES } from '../../core/data';
-import { ACCOUNT_PRESETS, validateRules, type AccountRules } from '../../core/account';
-import { AccountSetup } from './AccountSetup';
+import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, validateRules, type AccountRules } from '../../core/account';
+import { AccountSetup, groupFor, SIZES, sizeLabel } from './AccountSetup';
 import { fmtMoney, fmtNy, fmtR } from '../../lib/format';
-import { SessionCard, summaryStats } from './SessionCard';
-import type { SessionSummary } from '../../store';
+import { LastSession } from './LastSession';
+import { SessionTable, signCls, summaryStats } from './SessionTable';
+import type { PerfStats } from '../../core/stats';
 import { fromNyInputs } from '../replay/JumpDialog';
 import { randomTradingDay } from '../../lib/randomDay';
 import { Icons } from '../common/icons';
@@ -30,7 +31,6 @@ export function SessionScreen() {
   const available = symbols.filter((s) => s.available);
   const [form, setForm] = useState({ name: '', symbol: 'EURUSD', date: '2025-01-06', time: '02:00', balance: 100000, commission: 0 });
   const [busy, setBusy] = useState(false);
-  const [showNew, setShowNew] = useState(false);
   const [preset, setPreset] = useState('personal');
   const [rules, setRules] = useState<AccountRules>(ACCOUNT_PRESETS[0].rules);
   const pickPreset = (id: string) => {
@@ -43,7 +43,9 @@ export function SessionScreen() {
     setPreset('custom');
   };
 
-  const invalid = validateRules(rules, form.balance).errors.length > 0;
+  const check = validateRules(rules, form.balance);
+  const invalid = check.errors.length > 0;
+  const group = groupFor(preset, rules);
   const range = symbols.find((s) => s.id === form.symbol)?.sources?.dukascopy;
   const randomDate = () => {
     const date = range && randomTradingDay(range.from, range.to, form.time);
@@ -61,96 +63,120 @@ export function SessionScreen() {
     }
   };
 
-  const totals = overall(sessions);
+  const rows = sessions.map((s) => ({ s, st: summaryStats(s) }));
+  const totals = overall(rows.map((r) => r.st));
 
   return (
     <div className="sessions-screen">
       <div className="sessions-inner">
         <header className="home-head">
-          <h1>
-            <Icons.logo /> GXREPLAY
-          </h1>
-          <span className="home-sub">Manuel replay backtest · Dukascopy 1m bid + ask</span>
+          <Icons.logo />
+          <b>GXREPLAY</b>
           <div className="spacer" />
           {user && (
-            <a className="btn ghost" href="/hesap" title={user.email}>
+            <a href="/hesap" title={user.email}>
               Hesabım
             </a>
           )}
-          {sessions.length > 0 && (
-            <button className={`btn ${showNew ? '' : 'primary'}`} aria-expanded={showNew} onClick={() => setShowNew(!showNew)}>
-              {showNew ? 'Formu kapat' : '+ Yeni oturum'}
-            </button>
-          )}
         </header>
 
-        {sessions.length > 0 && (
-          <section className="home-kpis" aria-label="Tüm oturumların özeti">
-            <Kpi label="Oturum" value={String(sessions.length)} />
-            <Kpi label="Kapanan işlem" value={String(totals.trades)} />
-            <Kpi label="Kazanma oranı" value={totals.trades ? `%${totals.winRate.toFixed(0)}` : '—'} />
-            <Kpi label="Toplam K/Z" value={fmtMoney(totals.net, true)} tone={totals.net} />
-            <Kpi label="Toplam R" value={totals.trades ? fmtR(totals.r) : '—'} tone={totals.r} />
-          </section>
-        )}
-
-        {(showNew || sessions.length === 0) && (
-          <section className="card">
-            <h2>Yeni oturum</h2>
-            <div className="new-session">
-              <label>
-                <span>Ad</span>
-                <input value={form.name} placeholder="ör. EURUSD NY seansı Ocak" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <div className={`desk ${sessions.length ? '' : 'first'}`}>
+          {sessions.length > 0 && <LastSession s={sessions[0]} />}
+          <section className="new">
+            <h2>{sessions.length ? 'Yeni oturum' : 'İlk oturumunu aç'}</h2>
+            <label className="acct-field">
+              <span>Parite</span>
+              <select value={form.symbol} onChange={(e) => setForm({ ...form, symbol: e.target.value })}>
+                {available.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id}, {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="new-start">
+              <label className="acct-field">
+                <span>Başlangıç günü</span>
+                <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </label>
-              <label>
-                <span>Parite</span>
-                <select value={form.symbol} onChange={(e) => setForm({ ...form, symbol: e.target.value })}>
-                  {available.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.id} · {s.name}
-                    </option>
-                  ))}
-                </select>
+              <label className="acct-field">
+                <span>Saat (NY)</span>
+                <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
               </label>
-              <label>
-                <span>Başlangıç (NY)</span>
-                <div className="row">
-                  <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-                  <input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
-                  <button type="button" className="btn" disabled={!range} title="Verinin olduğu rastgele bir hafta içi gün seç (saat aynı kalır)" onClick={randomDate}>
-                    Rastgele
-                  </button>
-                </div>
-              </label>
-            </div>
-            <h3>Hesap</h3>
-            <AccountSetup
-              rules={rules}
-              presetId={preset}
-              balance={form.balance}
-              commission={form.commission}
-              onPreset={pickPreset}
-              onRules={setRule}
-              onBalance={(balance) => setForm({ ...form, balance })}
-              onCommission={(commission) => setForm({ ...form, commission })}
-            />
-            <div className="acct-start">
-              <button className="btn primary" disabled={busy || !available.length || invalid} onClick={create}>
-                {busy ? (loading ? `Yükleniyor %${Math.round(loading.progress * 100)}` : 'Hazırlanıyor…') : 'Oturumu başlat'}
+              <button type="button" className="btn" disabled={!range} title="Verinin olduğu rastgele bir hafta içi gün seç (saat aynı kalır)" onClick={randomDate}>
+                Rastgele
               </button>
             </div>
+            <div className="new-group" role="group" aria-label="Hesap türü">
+              {ACCOUNT_GROUPS.map((g) => (
+                <button key={g.id} aria-pressed={g.id === group} title={g.desc} onClick={() => pickPreset(ACCOUNT_PRESETS.find((p) => p.group === g.id)!.id)}>
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <div className="new-sizes" role="group" aria-label="Hesap büyüklüğü">
+              {SIZES.map((v) => (
+                <button key={v} aria-pressed={form.balance === v} onClick={() => setForm({ ...form, balance: v })}>
+                  ${sizeLabel(v)}
+                </button>
+              ))}
+            </div>
+            <details>
+              <summary>Ad, kurallar ve komisyon</summary>
+              <label className="acct-field">
+                <span>Oturum adı</span>
+                <input value={form.name} placeholder={`${form.symbol} ${form.date}`} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </label>
+              <AccountSetup
+                rules={rules}
+                presetId={preset}
+                balance={form.balance}
+                commission={form.commission}
+                onPreset={pickPreset}
+                onRules={setRule}
+                onBalance={(balance) => setForm({ ...form, balance })}
+                onCommission={(commission) => setForm({ ...form, commission })}
+              />
+            </details>
+            {check.errors.map((m) => (
+              <p key={m} className="hint neg" role="alert">
+                {m}
+              </p>
+            ))}
+            {check.warnings.map((m) => (
+              <p key={m} className="hint warn">
+                {m}
+              </p>
+            ))}
             {!available.length && <p className="hint neg">Veri bulunamadı. Terminalde "npm run data" çalıştırın.</p>}
+            <button className="btn primary" disabled={busy || !available.length || invalid} onClick={create}>
+              {busy ? (loading ? `Yükleniyor %${Math.round(loading.progress * 100)}` : 'Hazırlanıyor…') : 'Oturumu başlat'}
+            </button>
           </section>
-        )}
+        </div>
 
         {sessions.length > 0 && (
           <section aria-label="Oturumlar">
-            <h2 className="home-h2">Oturumlar</h2>
-            <div className="sc-grid">
-              {sessions.map((x) => (
-                <SessionCard key={x.id} s={x} />
-              ))}
-            </div>
+            <header className="st-head">
+              <h2>Oturumlar</h2>
+              <p>
+                <span>{totals.trades} işlem</span>
+                {totals.trades > 0 && (
+                  <>
+                    <span>
+                      Kazanma <b>%{totals.winRate.toFixed(0)}</b>
+                    </span>
+                    <span>
+                      Net <b className={signCls(totals.net)}>{fmtMoney(totals.net, true)}</b>
+                    </span>
+                    <span>
+                      Toplam <b className={signCls(totals.r)}>{fmtR(totals.r)}</b>
+                    </span>
+                  </>
+                )}
+              </p>
+            </header>
+            <SessionTable rows={rows} />
           </section>
         )}
 
@@ -224,23 +250,13 @@ function years(symbols: ReturnType<typeof useStore.getState>['symbols']): string
   return [...set].sort();
 }
 
-function Kpi({ label, value, tone }: { label: string; value: string; tone?: number }) {
-  return (
-    <div className="kpi">
-      <span>{label}</span>
-      <b className={tone == null ? '' : tone > 0 ? 'pos' : tone < 0 ? 'neg' : ''}>{value}</b>
-    </div>
-  );
-}
-
 /** Tüm oturumların toplamı (kapanmış işlemler). */
-function overall(sessions: SessionSummary[]) {
+function overall(all: PerfStats[]) {
   let trades = 0;
   let wins = 0;
   let net = 0;
   let r = 0;
-  for (const x of sessions) {
-    const st = summaryStats(x);
+  for (const st of all) {
     trades += st.trades;
     wins += st.wins;
     net += st.net;

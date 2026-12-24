@@ -1,39 +1,11 @@
 // Ana sayfadaki filmler (gerçek panel kayıtları) ve hesap sayfalarında mum mum açılan gün;
 // veri, ana sayfadaki denemeyle aynı gerçek mumlar. Ekranda değilken durur; hareket azaltılmışsa sabit kalır.
 
+import { drawMiniChart } from '../src/lib/miniChart';
 import data from './demo-data.json';
 
-type Bar = number[]; // açılış, yüksek, düşük, kapanış
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-/** `line` oranına kadar mumları çizer; sağı açılmamış taraftır. */
-function paint(canvas: HTMLCanvasElement, bars: Bar[], line: number, step: number) {
-  const ctx = canvas.getContext('2d')!;
-  const dpr = devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const end = w * line;
-  const seen = bars.slice(-Math.ceil(end / step));
-  const top = Math.max(...seen.map((b) => b[1]));
-  const low = Math.min(...seen.map((b) => b[2]));
-  const y = (v: number) => 24 + ((top - v) / (top - low)) * (h - 48);
-  ctx.fillStyle = 'rgb(255 255 255 / 0.035)'; // açılmamış taraf
-  ctx.fillRect(end, 0, w - end, h);
-  const body = Math.max(3, Math.round(step * 0.64));
-  const [down, up] = [css('--down'), css('--up')];
-  seen.forEach(([o, hh, l, c], i) => {
-    const cx = Math.round(end - (seen.length - i) * step + step / 2);
-    ctx.fillStyle = c >= o ? up : down;
-    ctx.fillRect(cx, y(hh), 1, Math.max(1, y(l) - y(hh)));
-    ctx.fillRect(cx - Math.floor(body / 2), y(Math.max(o, c)), body, Math.max(1, y(Math.min(o, c)) - y(Math.max(o, c))));
-  });
-  ctx.fillStyle = css('--soft');
-  ctx.fillRect(Math.round(end), 0, 1, h);
-}
+const px = (v: number) => (v / 1e5).toFixed(5);
 
 function whileVisible(el: Element, every: number, fn: () => void) {
   if (calm) return;
@@ -46,14 +18,32 @@ function whileVisible(el: Element, every: number, fn: () => void) {
 
 const replay = document.querySelector<HTMLCanvasElement>('canvas[data-live="replay"]');
 if (replay) {
+  const bars = data.bars.map((b, i) => [data.first + i * 300, ...b]);
+  const ohlc = document.querySelector<HTMLElement>('[data-ohlc]')!;
   const first = 90;
-  let n = calm ? data.open : first;
-  const draw = () => paint(replay, data.bars.slice(0, n), 0.72, 12);
-  whileVisible(replay, 700, () => {
-    n = n < data.bars.length ? n + 1 : first;
+  // Giriş ile kayıt arasında geçince gün kaldığı mumdan sürer
+  let n = calm ? data.open : Number(sessionStorage.getItem('mum')) || first;
+  const draw = () => {
+    drawMiniChart(replay, bars.slice(0, n), { scale: 1e5, digits: 5, step: innerWidth < 800 ? 9 : 14, ahead: 0.14 });
+    const [, o, h, l, c] = bars[n - 1];
+    ohlc.className = `ohlc ${c >= o ? '' : 'fall'}`;
+    ohlc.replaceChildren(
+      ...Object.entries({ O: o, H: h, L: l, C: c }).map(([k, v]) => {
+        const cell = document.createElement('span');
+        const value = document.createElement('b');
+        value.textContent = px(v);
+        cell.append(`${k} `, value);
+        return cell;
+      }),
+    );
+  };
+  whileVisible(replay, 900, () => {
+    n = n < bars.length ? n + 1 : first;
+    sessionStorage.setItem('mum', String(n));
     draw();
   });
   new ResizeObserver(draw).observe(replay);
+  document.fonts.ready.then(draw);
 }
 
 /* Filmler yalnızca ekrandayken oynar; hareket azaltılmışsa ziyaretçi başlatana kadar ilk kare durur. */
