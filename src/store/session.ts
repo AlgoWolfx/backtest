@@ -1,6 +1,7 @@
 // Oturum yaşam döngüsü: açılış, veri yükleme, oluşturma / açma / kapatma / silme ve otomatik kayıt.
 
 import { loadSymbol, type DataSource, type M1Data } from '../core/data';
+import { sessionPreview } from '../core/preview';
 import { chronologyIssue, EXECUTION_MODEL } from '../core/trading';
 import { newAccount, type AccountRules } from '../core/account';
 import { activeTrades } from '../core/simulate';
@@ -131,12 +132,18 @@ let staleId: string | null = null;
 
 const saveUrl = (s: Session) => `/api/sessions/${s.id}${base?.id === s.id ? `?base=${base.at}` : ''}`;
 
+/** Kayda, oturumlar ekranı için kaldığı yerdeki son mumlar da eklenir. */
+function saveBody(s: Session): string {
+  const d = get().data[s.symbol];
+  return JSON.stringify(d ? { ...s, preview: sessionPreview(d, s.tf, s.replayTime) ?? undefined } : s);
+}
+
 async function saveNow(s: Session) {
   if (staleId === s.id) return;
   lastSavedAt = Date.now();
   const url = saveUrl(s);
   base = { id: s.id, at: s.updatedAt }; // gönderilen sürüm artık bu sekmenin tabanı (ardışık kayıtlar birbirini reddetmesin)
-  const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
+  const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: saveBody(s) });
   if (r.status === 409) {
     staleId = s.id;
     toast('Bu oturum başka bir sekmede daha yeni kaydedildi. Bu sekmedeki değişiklikler kaydedilmiyor: sayfayı yenileyin (F5).', 'error');
@@ -158,5 +165,5 @@ useStore.subscribe((state, prev) => {
 
 window.addEventListener('beforeunload', () => {
   const s = get().session;
-  if (s && staleId !== s.id) navigator.sendBeacon?.(saveUrl(s), new Blob([JSON.stringify(s)], { type: 'application/json' }));
+  if (s && staleId !== s.id) navigator.sendBeacon?.(saveUrl(s), new Blob([saveBody(s)], { type: 'application/json' }));
 });

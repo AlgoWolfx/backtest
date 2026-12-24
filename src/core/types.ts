@@ -1,3 +1,4 @@
+import type { SessionPreview } from './preview';
 import type { TF } from './timeframes';
 import type { Trade } from './trading';
 import type { DataSource } from './data';
@@ -269,6 +270,8 @@ export interface Session {
   drawings: Record<string, Drawing[]>;
   fibDefaults: FibLevel[];
   seq: number;
+  /** Oturumlar ekranındaki "kaldığın mum" grafiği; her kayıtta yenilenir */
+  preview?: SessionPreview;
 }
 
 export const DEFAULT_FIB: FibLevel[] = [

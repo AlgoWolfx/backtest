@@ -1,12 +1,12 @@
-// Yeni oturumdaki hesap bölümü: tür (kişisel / fon değerlendirmesi / fonlu), hazır ayar kartları, hesap büyüklüğü,
-// kural alanları ve doların karşılıklarıyla kural özeti. Tutarsız kurallar için uyarı / hata gösterir.
+// Yeni oturumdaki "Kurallar ve komisyon" bölümü: hazır ayar kartları, kural alanları ve dolar karşılıklarıyla kural özeti.
+// Hesap türü ve büyüklüğü, tutarsız kural uyarılarıyla birlikte formun kendisindedir (SessionScreen).
 
 import { useEffect, useState } from 'react';
-import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, groupOf, presetOf, ruleAmounts, validateRules, type AccountGroup, type AccountRules } from '../../core/account';
+import { ACCOUNT_GROUPS, ACCOUNT_PRESETS, groupOf, presetOf, ruleAmounts, type AccountGroup, type AccountRules } from '../../core/account';
 import { fmtMoney } from '../../lib/format';
 
-const SIZES = [5_000, 10_000, 25_000, 50_000, 100_000, 200_000];
-const sizeLabel = (v: number) => `${v / 1000}K`;
+export const SIZES = [5_000, 10_000, 25_000, 50_000, 100_000, 200_000];
+export const sizeLabel = (v: number) => `${v / 1000}K`;
 
 /** Boş bırakılabilen yüzde alanı (boş = kural yok). */
 function PctField({ label, hint, value, onChange }: { label: string; hint?: string; value: number | null; onChange: (v: number | null) => void }) {
@@ -35,6 +35,9 @@ function PctField({ label, hint, value, onChange }: { label: string; hint?: stri
   );
 }
 
+export const groupFor = (presetId: string, rules: AccountRules): AccountGroup =>
+  presetId === 'custom' ? groupOf(rules) : (ACCOUNT_PRESETS.find((p) => p.id === presetId)?.group ?? groupOf(rules));
+
 export function AccountSetup({
   rules,
   presetId,
@@ -54,10 +57,9 @@ export function AccountSetup({
   onBalance: (v: number) => void;
   onCommission: (v: number) => void;
 }) {
-  const group: AccountGroup = presetId === 'custom' ? groupOf(rules) : (ACCOUNT_PRESETS.find((p) => p.id === presetId)?.group ?? groupOf(rules));
+  const group = groupFor(presetId, rules);
   const presets = ACCOUNT_PRESETS.filter((p) => p.group === group);
   const a = ruleAmounts(rules, balance);
-  const check = validateRules(rules, balance);
   const isPreset = presetOf(rules)?.id === presetId;
   const grp = ACCOUNT_GROUPS.find((g) => g.id === group)!;
   const personal = rules.type === 'personal';
@@ -67,13 +69,6 @@ export function AccountSetup({
 
   return (
     <div className="acct">
-      <div className="acct-tabs" role="tablist">
-        {ACCOUNT_GROUPS.map((g) => (
-          <button key={g.id} role="tab" aria-selected={g.id === group} className={g.id === group ? 'on' : ''} onClick={() => onPreset(ACCOUNT_PRESETS.find((p) => p.group === g.id)!.id)}>
-            {g.label}
-          </button>
-        ))}
-      </div>
       <p className="hint">{grp.desc}</p>
 
       <div className="acct-presets">
@@ -96,13 +91,6 @@ export function AccountSetup({
       <div className="acct-body">
         <div className="acct-col">
           <h4>Hesap büyüklüğü</h4>
-          <div className="acct-sizes">
-            {SIZES.map((v) => (
-              <button key={v} className={balance === v ? 'on' : ''} onClick={() => onBalance(v)}>
-                ${sizeLabel(v)}
-              </button>
-            ))}
-          </div>
           <label className="acct-field">
             <span>Başlangıç bakiyesi</span>
             <div className="acct-unit">
@@ -192,16 +180,6 @@ export function AccountSetup({
         </div>
       )}
 
-      {check.errors.map((m) => (
-        <p key={m} className="hint neg">
-          ✖ {m}
-        </p>
-      ))}
-      {check.warnings.map((m) => (
-        <p key={m} className="hint warn">
-          ⚠ {m}
-        </p>
-      ))}
       <p className="hint">Hazır ayarlar genel örnektir, belirli bir firmanın kuralı değildir; firmanın güncel kurallarına göre alanları düzenle. Simüle edilmeyenler: slippage, swap / gece taşıma maliyeti, margin kontrolü ve stop-out.</p>
     </div>
   );

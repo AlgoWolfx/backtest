@@ -18,9 +18,8 @@ const STOP = 10 * PIP;
 const TARGET = 2 * STOP;
 const UP = '#089981';
 const DOWN = '#f23645';
-const BLUE = '#2962ff';
-const INK = '#e3e6ec';
-const SOFT = '#8d93a1';
+const INK = '#ededeb';
+const SOFT = '#8f9297';
 const FOOT = 26; // zaman ekseni
 
 const canvas = document.querySelector<HTMLCanvasElement>('.replay canvas')!;
@@ -39,9 +38,10 @@ let total = 0;
 let trades = 0;
 let auto = 0;
 
-const price = (v: number) => (v / 1e5).toFixed(5).replace('.', ',');
-const pips = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v / PIP).toFixed(1).replace('.', ',')} pip`;
-const rText = (r: number) => `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1).replace('.', ',')}R`;
+// sayılar paneldeki gibi noktalı
+const price = (v: number) => (v / 1e5).toFixed(5);
+const pips = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v / PIP).toFixed(1)} pip`;
+const rText = (r: number) => `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(1)}R`;
 const clock = new Intl.DateTimeFormat('tr-TR', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' });
 
 /* ---- hareket: kritik sönümlü yay, her an yeni hedefe döner ---- */
@@ -150,7 +150,7 @@ function draw() {
 
   // eksenler: fiyat sağda, New York saati altta
   ctx.clearRect(w, 0, axis, h + FOOT);
-  ctx.fillStyle = '#2a2e39';
+  ctx.fillStyle = '#2a2c30';
   ctx.fillRect(w, 0, 1, h);
   ctx.fillRect(0, h, full, 1);
   ctx.font = '500 12px Archivo, sans-serif';
@@ -164,8 +164,8 @@ function draw() {
   }
 
   // replay çizgisi ve anlık fiyat
-  ctx.fillStyle = BLUE;
-  ctx.fillRect(Math.round(line), 0, 2, h);
+  ctx.fillStyle = SOFT;
+  ctx.fillRect(Math.round(line), 0, 1, h);
   const tag = (cx: number, cy: number, tw: number, text: string, color: string) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -175,7 +175,7 @@ function draw() {
     ctx.font = '600 12px Archivo, sans-serif';
     ctx.fillText(text, cx, cy + 1);
   };
-  tag(Math.round(line), h + FOOT / 2, 46, clock.format((data.first + shown * 300) * 1000), BLUE);
+  tag(Math.round(line), h + FOOT / 2, 46, clock.format((data.first + shown * 300) * 1000), '#3a3d42');
   const [o, , , c] = bars[shown - 1];
   const now = c >= o ? UP : '#cf2d3b';
   ctx.fillStyle = now;
@@ -196,6 +196,7 @@ function tick(now: number) {
 }
 function animate() {
   aim();
+  readout();
   if (calm.matches) {
     for (const s of [scroll, hi, lo]) s.jump();
     return draw();
@@ -207,6 +208,23 @@ function animate() {
 }
 
 /* ---- işlem ---- */
+const cell = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
+/** Grafiğin üstündeki OHLC satırı ve altındaki giriş / stop / hedef / K/Z. */
+function readout() {
+  const bar = bars[shown - 1];
+  ['o', 'h', 'l', 'c'].forEach((k, i) => (cell(k).textContent = price(bar[i])));
+  const diff = bar[3] - bar[0];
+  cell('change').textContent = `${diff < 0 ? '−' : '+'}${price(Math.abs(diff))} (${((Math.abs(diff) / bar[0]) * 100).toFixed(2)}%)`;
+  document.querySelector('.ohlc')!.classList.toggle('fall', diff < 0);
+  const box = pos ?? done;
+  cell('entry-label').textContent = box ? 'Giriş' : 'Fiyat';
+  cell('entry').textContent = price(box?.entry ?? bar[3]);
+  cell('stop').textContent = box ? price(box.entry - box.side * STOP) : `${STOP / PIP} pip`;
+  cell('target').textContent = box ? price(box.entry + box.side * TARGET) : `${TARGET / PIP} pip`;
+  const r = done?.closed?.r ?? (pos ? ((bar[3] - pos.entry) * pos.side) / STOP : 0);
+  cell('pnl').textContent = box ? rText(r) : '0.0R';
+  cell('pnl').className = r > 0 ? 'gain' : r < 0 ? 'loss' : '';
+}
 function say(text: string) {
   status.textContent = text;
 }
@@ -296,6 +314,7 @@ new ResizeObserver(() => {
   for (const s of [scroll, hi, lo]) s.jump();
   draw();
 }).observe(canvas);
+readout();
 document.fonts.ready.then(draw);
 
 let intro = INTRO;

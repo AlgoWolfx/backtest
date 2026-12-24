@@ -69,6 +69,14 @@ describe('hesap modu', () => {
     expect((await s.call('GET', '/api/sessions/s1', { cookie: ali })).json.name).toBe('ali');
   });
 
+  it('oturum listesi: kâr hedefi hepsinde, grafik yalnızca son oturumda', async () => {
+    const extra = (updatedAt) => ({ updatedAt, preview: { tf: '5m', scale: 1, bars: [[1, 1, 1, 1, 1]] }, account: { rules: { type: 'prop', profitTargetPct: 8 }, state: { status: 'active' } } });
+    for (const [id, at] of [['p1', 100], ['p2', 200]]) await s.call('PUT', `/api/sessions/${id}`, { cookie: ali, body: session(id, extra(at)) });
+    const list = (await s.call('GET', '/api/sessions', { cookie: ali })).json.filter((x) => x.id[0] === 'p');
+    expect(list.map((x) => [x.id, x.targetPct, !!x.preview])).toEqual([['p2', 8, true], ['p1', 8, false]]);
+    for (const id of ['p1', 'p2']) await s.call('DELETE', `/api/sessions/${id}`, { cookie: ali });
+  });
+
   it('kayıt ve giriş hataları', async () => {
     const reg = (email, password) => s.call('POST', '/api/auth/register', { body: { email, password } });
     expect((await reg('ali@ornek.com', 'baska-parola')).status).toBe(409);

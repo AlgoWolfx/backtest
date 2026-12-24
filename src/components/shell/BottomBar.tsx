@@ -1,4 +1,5 @@
 import { cancelTicket, marketOrder, startTicket, useStore } from '../../store';
+import { SessionStrip } from '../replay/SessionStrip';
 import { ReplayClock, ReplayControls } from '../replay/ReplayControls';
 
 /** Replay kumandası. Emir paneli kapalıyken Buy / Sell burada durur (son seçilen emir tipi ve boyutla). */
@@ -6,6 +7,7 @@ export function BottomBar() {
   const orderPanel = useStore((s) => s.orderPanel);
   return (
     <footer className="bottombar">
+      <SessionStrip />
       {!orderPanel && <QuickOrder />}
       <ReplayControls />
       <ReplayClock />
