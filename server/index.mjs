@@ -127,8 +127,11 @@ function listSessions(dir) {
 }
 
 const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';
-/** Ters vekilin (Traefik) eklediği son adres; istemcinin kendi yazdığı değerler solda kalır. */
-const clientIp = (req) => req.headers['x-forwarded-for']?.split(',').at(-1).trim() || req.socket.remoteAddress;
+/**
+ * Cloudflare arkasında ziyaretçinin adresi cf-connecting-ip'tedir (sunucunun güvenlik duvarı yalnızca Cloudflare'i kabul eder).
+ * Yoksa ters vekilin eklediği son adres; istemcinin kendi yazdığı değerler solda kalır.
+ */
+const clientIp = (req) => req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']?.split(',').at(-1).trim() || req.socket.remoteAddress;
 
 /** /api/me ve /api/auth/*: hesap işlemleri. */
 async function handleAccount(req, res, action, user) {

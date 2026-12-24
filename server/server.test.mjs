@@ -89,6 +89,13 @@ describe('hesap modu', () => {
     expect(last.at(10)).toBe(429);
   });
 
+  it("kayıt sınırı Cloudflare arkasında ziyaretçi başınadır", async () => {
+    const reg = (ip) => s.call('POST', '/api/auth/register', { body: { email: 'x', password: 'y' }, headers: { 'cf-connecting-ip': ip, 'x-forwarded-for': '173.245.48.1' } });
+    for (let i = 0; i < 10; i++) await reg('10.0.0.1');
+    expect((await reg('10.0.0.1')).status).toBe(429);
+    expect((await reg('10.0.0.2')).status).toBe(400);
+  });
+
   it('çerez HttpOnly; https arkasında Secure; başka siteden yazma reddedilir', async () => {
     const r = await s.call('POST', '/api/auth/login', { body: { email: 'ali@ornek.com', password: 'parola-ali' }, headers: { 'x-forwarded-proto': 'https' } });
     expect(r.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Lax;.*Secure/);
