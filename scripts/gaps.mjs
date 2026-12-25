@@ -34,6 +34,27 @@ export function findGaps(t, k) {
   return { gaps, missingHoursByYear };
 }
 
+/**
+ * Yarısından azı dolu hafta içi günler (UTC), 'YYYY-MM-DD:dakika'. Tatiller de çıkar; tatil değilse kaynak eksik yanıt vermiştir.
+ * (Dukascopy, EURUSD 2-6 Aralık 2024'te gün başına 1 dakika vermişti; sonraki istekte tamdı.)
+ */
+export function shortDays(t, n) {
+  const count = new Map();
+  for (let i = 0; i < n; i++) {
+    const d = Math.floor(t[i] / 86400);
+    count.set(d, (count.get(d) ?? 0) + 1);
+  }
+  const weekday = (d) => (d + 4) % 7 !== 0 && (d + 4) % 7 !== 6;
+  const full = [...count].filter(([d]) => weekday(d)).map(([, c]) => c).sort((a, b) => a - b);
+  const half = full[full.length >> 1] / 2;
+  const out = [];
+  for (let d = Math.floor(t[0] / 86400) + 1; d < Math.floor(t[n - 1] / 86400); d++) {
+    const c = count.get(d) ?? 0;
+    if (weekday(d) && c < half) out.push(`${new Date(d * 86_400_000).toISOString().slice(0, 10)}:${c}`);
+  }
+  return out;
+}
+
 /** Boşlukların dokunduğu UTC günleri (Cumartesi hariç); Dukascopy'den bu günler istenir. */
 export function gapDays(gaps) {
   const days = new Set();

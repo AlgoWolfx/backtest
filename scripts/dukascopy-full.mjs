@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { SYMBOLS } from '../shared/symbols.js';
 import { nyOffset } from '../shared/nytime.js';
-import { findGaps } from './gaps.mjs';
+import { findGaps, shortDays } from './gaps.mjs';
 
 const require = createRequire(import.meta.url);
 const { processData, instrumentMetaData } = require('dukascopy-node');
@@ -231,6 +231,8 @@ function buildSymbol(sym) {
   const fmt = (s) => new Date((s + nyOffset(s)) * 1000).toISOString().slice(0, 16).replace('T', ' ');
   const yrs = Object.entries(missingHoursByYear).map(([y, hr]) => `${y}:${Math.round(hr)}s`).join(' ');
   console.log(`  ${sym.id}: ${n.toLocaleString('tr-TR')} mum, ${fmt(t[0])} -> ${fmt(t[n - 1])} NY, medyan spread ${meta.spread.median}, ask'sız ${noAsk} dk, ${gaps.length} boşluk (${yrs})`);
+  const short = shortDays(t, n);
+  if (short.length) console.log(`    Yarım günler (tatil değilse o ayın ham dosyasını sil, yeniden indir): ${short.join(' ')}`);
 }
 
 if (!buildOnly) await download();
