@@ -88,7 +88,7 @@ function months() {
       if (Date.UTC(y, m, 1) > now.getTime()) break;
       const key = `${y}-${String(m + 1).padStart(2, '0')}`;
       if (key < fromKey || key > toKey) continue;
-      out.push({ y, m, key: `${y}-${String(m + 1).padStart(2, '0')}`, current: y === now.getUTCFullYear() && m === now.getUTCMonth() });
+      out.push({ y, m, key: `${y}-${String(m + 1).padStart(2, '0')}` });
     }
   }
   return out;
@@ -100,7 +100,9 @@ async function download() {
     for (const side of SIDES) {
       for (const mo of months()) {
         const dest = path.join(RAW_DIR, sym.id, side, `${mo.key}.json.gz`);
-        if (fs.existsSync(dest) && (!mo.current || Date.now() - fs.statSync(dest).mtimeMs < 12 * 3600e3)) continue;
+        // Ay bitmeden indirilmiş dosya yarımdır: ay bittikten sonra bir kez daha indirilir.
+        const saved = fs.statSync(dest, { throwIfNoEntry: false })?.mtimeMs;
+        if (saved && (saved >= Date.UTC(mo.y, mo.m + 1, 1) || Date.now() - saved < 12 * 3600e3)) continue;
         jobs.push({ sym, side, mo, dest });
       }
     }
