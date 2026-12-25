@@ -1,4 +1,4 @@
-// Yönetim sayfası: üye listesi (/api/admin). Yalnızca gösterir.
+// Yönetim sayfası: parola doğrulanınca üye listesini gösterir (/api/admin). Hiçbir şeyi değiştirmez.
 
 interface Member {
   email: string;
@@ -20,10 +20,7 @@ const daysAgo = (t: number) => relative.format(Math.round((midnight(t) - midnigh
 
 const el = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
 
-try {
-  const r = await fetch('/api/admin');
-  if (!r.ok) throw new Error();
-  const { members, diskFree }: { members: Member[]; diskFree: number } = await r.json();
+function show({ members, diskFree }: { members: Member[]; diskFree: number }) {
   const recent = (key: 'createdAt' | 'lastSeen') => num(members.filter((m) => m[key] > Date.now() - 7 * DAY).length);
   const totals = document.querySelector<HTMLElement>('.totals')!;
   for (const [label, value] of [
@@ -49,8 +46,33 @@ try {
   );
   totals.hidden = false;
   document.querySelector<HTMLElement>('.members')!.hidden = false;
-} catch {
-  document.querySelector('.form-message')!.textContent = 'Üye listesi alınamadı. Sayfayı yenile.';
 }
+
+const form = document.querySelector('form')!;
+const message = form.querySelector('.form-message')!;
+const input = form.querySelector('input')!;
+const button = form.querySelector('button')!;
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  message.textContent = '';
+  button.disabled = true;
+  try {
+    const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input.value }) });
+    if (r.status === 401) return location.assign('/giris');
+    const body = await r.json();
+    if (!r.ok) {
+      message.textContent = body.error;
+      return input.select();
+    }
+    form.reset();
+    form.hidden = true;
+    show(body);
+  } catch {
+    message.textContent = 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';
+  } finally {
+    button.disabled = false;
+  }
+});
+if (matchMedia('(hover: hover)').matches) input.focus();
 
 export {};

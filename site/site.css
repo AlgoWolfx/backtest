@@ -849,6 +849,16 @@ form {
 .admin h1 {
   font-size: clamp(1.9rem, 3vw, 2.5rem);
 }
+.admin form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 24rem;
+  margin-top: 1.75rem;
+}
+.admin .field {
+  width: 100%;
+}
 .totals {
   display: flex;
   flex-wrap: wrap;
@@ -911,6 +921,7 @@ form {
     max-width: 10.5rem;
   }
 }
+.admin form[hidden],
 .totals[hidden],
 .members[hidden] {
   display: none;

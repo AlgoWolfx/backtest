@@ -193,6 +193,15 @@ const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';
  */
 const clientIp = (req) => req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']?.split(',').at(-1).trim() || req.socket.remoteAddress;
 
+/** Açık kalmış bir tarayıcı ya da çalınmış çerez yetmesin: önemli işlemler mevcut parolayı yeniden ister. */
+async function confirmPassword(user, password) {
+  limits.login.take(user.id);
+  await accounts.authenticate(user.email, password).catch((err) => {
+    throw err.status === 401 ? new HttpError(403, 'Mevcut parola yanlış.') : err;
+  });
+  limits.login.clear(user.id);
+}
+
 /** /api/me ve /api/auth/*: hesap işlemleri. */
 async function handleAccount(req, res, action, user) {
   const signIn = (u) => {
@@ -220,14 +229,7 @@ async function handleAccount(req, res, action, user) {
     return sendJson(res, 200, { ok: true });
   }
   if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
-  if (action === 'password' || action === 'delete') {
-    // Açık kalmış bir tarayıcıdan hesap ele geçirilmesin: ikisi de mevcut parolayı ister.
-    limits.login.take(user.id);
-    await accounts.authenticate(user.email, body.password).catch((err) => {
-      throw err.status === 401 ? new HttpError(403, 'Mevcut parola yanlış.') : err;
-    });
-    limits.login.clear(user.id);
-  }
+  if (action === 'password' || action === 'delete') await confirmPassword(user, body.password);
   if (action === 'password') {
     await accounts.setPassword(user.id, body.newPassword);
     return signIn(user);
@@ -272,7 +274,8 @@ async function handleApi(req, res, url) {
     if (parts[1] === 'auth') return handleAccount(req, res, parts[2], user);
     if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
     if (parts[1] === 'admin') {
-      if (!accounts.isAdmin(user.id) || req.method !== 'GET') return sendJson(res, 404, { error: 'Bulunamadı' });
+      if (!accounts.isAdmin(user.id) || req.method !== 'POST') return sendJson(res, 404, { error: 'Bulunamadı' });
+      await confirmPassword(user, parseJson(await readBody(req, 10_000)).password);
       return sendJson(res, 200, await listMembers());
     }
     if (parts[1] === 'templates') return handleTemplates(req, res, parts[2], user);

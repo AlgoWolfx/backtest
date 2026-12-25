@@ -29,7 +29,15 @@
       </header>
       <main>
         <h1>Üyeler</h1>
-        <p class="form-message" role="alert"></p>
+        <form>
+          <div class="field">
+            <label for="password">Parolan</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" aria-describedby="why" />
+            <small id="why">Üyelerin bilgileri için her açılışta sorulur.</small>
+          </div>
+          <p class="form-message" role="alert"></p>
+          <button class="button" type="submit">Listeyi aç</button>
+        </form>
         <dl class="totals" hidden></dl>
         <div class="members" hidden>
           <table>

@@ -29,7 +29,7 @@ npm run pack                     # veriyi küçültür: data/bars-packed/ (675 M
 # sunucuda: depo + data/bars-packed içeriği ./bars klasörüne + .env içinde SITE_HOST=alan.adi
 docker compose up -d --build
 docker compose exec backtest node server/reset-password.mjs kisi@ornek.com   # parolasını unutana geçici parola
-docker compose exec backtest node server/make-admin.mjs kisi@ornek.com       # bu hesaba üye listesini (/admin) açar
+docker compose exec backtest node server/make-admin.mjs kisi@ornek.com       # bu hesaba üye listesini (/admin) açar, --kaldir geri alır
 ```
 
 Sınırlar (kullanıcı başına 200 oturum, 200 MB) ve deneme sayıları `server/index.mjs` başındadır. Yedeklenecek yer

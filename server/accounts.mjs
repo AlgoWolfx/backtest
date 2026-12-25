@@ -82,6 +82,7 @@ export function openAccounts(file) {
     delLogins: db.prepare('DELETE FROM logins WHERE user_id = ?'),
     admin: db.prepare('SELECT 1 FROM admins WHERE user_id = ?'),
     addAdmin: db.prepare('INSERT OR IGNORE INTO admins (user_id) VALUES (?)'),
+    delAdmin: db.prepare('DELETE FROM admins WHERE user_id = ?'),
     members: db.prepare('SELECT u.id, u.email, u.created_at AS createdAt, MAX(l.expires) AS expires FROM users u LEFT JOIN logins l ON l.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC'),
     templates: db.prepare('SELECT key, value FROM templates WHERE user_id = ?'),
     putTemplate: db.prepare('INSERT INTO templates (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value'),
@@ -135,7 +136,7 @@ export function openAccounts(file) {
     },
     /** Yetki hesaba bağlıdır (server/make-admin.mjs verir), hesap silinince düşer. */
     isAdmin: (userId) => !!q.admin.get(userId),
-    makeAdmin: (userId) => q.addAdmin.run(userId),
+    setAdmin: (userId, on) => (on ? q.addAdmin : q.delAdmin).run(userId),
     /** Üyeler, yeniden eskiye. lastLogin bir gün hassasiyetindedir (bkz. userFor); çıkış yapanda null. */
     members: () => q.members.all().map(({ expires, ...u }) => ({ ...u, lastLogin: expires && expires - LOGIN_MS })),
     /** Kişisel şablonlar: { anahtar: JSON metni }. */
