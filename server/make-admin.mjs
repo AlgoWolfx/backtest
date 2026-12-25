@@ -1,0 +1,15 @@
+// Bir hesaba yönetim sayfasını (/admin) açar (sunucuda çalıştırılır):
+//   node server/make-admin.mjs kisi@ornek.com
+import path from 'node:path';
+import { openAccounts } from './accounts.mjs';
+
+const accounts = openAccounts(path.join(process.env.BACKTEST_DATA_DIR || 'data', 'accounts.db'));
+const user = accounts.findByEmail(process.argv[2]);
+if (!user) {
+  console.error('Bu e-posta ile hesap yok.');
+  process.exitCode = 1;
+} else {
+  accounts.makeAdmin(user.id);
+  console.log('Yönetim sayfası açıldı: /admin');
+}
+accounts.close();

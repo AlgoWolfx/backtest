@@ -154,6 +154,7 @@ const email = document.querySelector('[data-email]');
 if (email) {
   const me = await fetch('/api/me').then((r) => r.json());
   email.textContent = me.user?.email ?? '';
+  document.querySelector<HTMLElement>('[data-admin]')!.hidden = !me.user?.admin;
 }
 
 export {};

@@ -172,6 +172,20 @@ async function listSessions(dir) {
   return list.map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
 }
 
+/** Yönetim sayfasının üye listesi. Yalnızca sayılar; oturumların içeriği verilmez. */
+async function listMembers() {
+  const now = Date.now();
+  const members = [];
+  for (const { id, ...u } of accounts.members()) {
+    const dir = path.join(USERS_DIR, id);
+    const sessions = fs.existsSync(dir) ? await listSessions(dir) : [];
+    const lastSave = Math.min(now, sessions[0]?.updatedAt ?? 0);
+    members.push({ email: u.email, createdAt: u.createdAt, lastSeen: Math.max(u.createdAt, u.lastLogin ?? 0, lastSave), sessions: sessions.length, trades: sessions.reduce((a, s) => a + s.stats.trades, 0), bytes: sessions.length ? dirSize(dir) : 0 });
+  }
+  const disk = fs.statfsSync(DATA_DIR);
+  return { members, diskFree: disk.bavail * disk.bsize };
+}
+
 const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';
 /**
  * Cloudflare arkasında ziyaretçinin adresi cf-connecting-ip'tedir (sunucunun güvenlik duvarı yalnızca Cloudflare'i kabul eder).
@@ -250,13 +264,17 @@ async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   let sessionsDir = SESSIONS_DIR;
   const user = accounts?.userFor(readToken(req)) ?? null;
-  if (parts[1] === 'me' && req.method === 'GET') return sendJson(res, 200, { accounts: !!accounts, user: user && { email: user.email } });
+  if (parts[1] === 'me' && req.method === 'GET') return sendJson(res, 200, { accounts: !!accounts, user: user && { email: user.email, ...(accounts.isAdmin(user.id) && { admin: true }) } });
   if (accounts) {
     // Başka sitelerden gelen yazma istekleri reddedilir (SameSite çereze ek güvence).
     const site = req.headers['sec-fetch-site'];
     if (req.method !== 'GET' && site && site !== 'same-origin') return sendJson(res, 403, { error: 'İzin yok' });
     if (parts[1] === 'auth') return handleAccount(req, res, parts[2], user);
     if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
+    if (parts[1] === 'admin') {
+      if (!accounts.isAdmin(user.id) || req.method !== 'GET') return sendJson(res, 404, { error: 'Bulunamadı' });
+      return sendJson(res, 200, await listMembers());
+    }
     if (parts[1] === 'templates') return handleTemplates(req, res, parts[2], user);
     sessionsDir = path.join(USERS_DIR, user.id);
     fs.mkdirSync(sessionsDir, { recursive: true });
@@ -398,12 +416,13 @@ function serveStatic(req, res, pathname) {
 /** Hesap modunda adresi sayfaya çevirir; giriş gerekiyorsa (ya da gerekmiyorsa) yönlendirir ve null döner. */
 function routePage(req, res, pathname) {
   const user = accounts.userFor(readToken(req));
-  const to = !user && ['/panel', '/hesap'].includes(pathname) ? '/giris' : user && ['/giris', '/kayit'].includes(pathname) ? '/panel' : null;
+  const to = !user && ['/panel', '/hesap', '/admin'].includes(pathname) ? '/giris' : user && ['/giris', '/kayit'].includes(pathname) ? '/panel' : null;
   if (to) {
     res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' });
     res.end();
     return null;
   }
+  if (pathname === '/admin' && accounts.isAdmin(user.id)) return '/site/admin.html'; // yetkisi olmayana 404
   return PAGES[pathname] ?? pathname;
 }
 

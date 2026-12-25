@@ -1,6 +1,6 @@
 // Sunucuyu gerçekten başlatır (geçici klasör, rastgele kapı) ve hesap modunu dışarıdan dener.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -140,6 +140,25 @@ describe('hesap modu', () => {
     await s.call('DELETE', url, { cookie: ali });
     expect([await list(ali), Object.keys(await list(veli2))]).toEqual([{}, ['backtest.drawTemplates.rect']]);
     expect((await s.call('POST', '/api/auth/delete', { cookie: veli2, body: { password: 'parola-veli' } })).status).toBe(200);
+  });
+
+  it('üye listesini yalnızca yönetici görür', async () => {
+    const boss = (await s.call('POST', '/api/auth/register', { body: { email: 'yonetici@ornek.com', password: 'parola-boss' } })).cookie;
+    const page = async (cookie) => (await s.call('GET', '/admin', { cookie })).status;
+    expect([(await s.call('GET', '/api/admin')).status, (await s.call('GET', '/api/admin', { cookie: boss })).status, await page(boss)]).toEqual([401, 404, 404]);
+    expect((await s.call('GET', '/admin')).headers.get('location')).toBe('/giris');
+    const out = spawnSync(process.execPath, ['server/make-admin.mjs', 'yonetici@ornek.com'], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir }, encoding: 'utf8' });
+    expect(out.status).toBe(0);
+    await s.call('PUT', '/api/sessions/y1', { cookie: boss, body: session('y1', { trades: [{ status: 'closed', pnl: 5 }, { status: 'open' }] }) });
+    expect((await s.call('GET', '/api/me', { cookie: boss })).json.user).toEqual({ email: 'yonetici@ornek.com', admin: true });
+    expect((await s.call('GET', '/api/me', { cookie: ali })).json.user).toEqual({ email: 'ali@ornek.com' });
+    const { members, diskFree } = (await s.call('GET', '/api/admin', { cookie: boss })).json;
+    expect(members[0]).toMatchObject({ email: 'yonetici@ornek.com', sessions: 1, trades: 1 });
+    expect(members[0].bytes).toBeGreaterThan(50);
+    expect(Math.abs(Date.now() - members[0].lastSeen)).toBeLessThan(60_000);
+    expect(JSON.stringify(members)).not.toMatch(/password|parola|"id"/);
+    expect(diskFree).toBeGreaterThan(0);
+    expect((await s.call('GET', '/api/admin', { cookie: ali })).status).toBe(404);
   });
 
   it('büyük gövde reddedilir', async () => {

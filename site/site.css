@@ -842,6 +842,80 @@ form {
   justify-self: start;
 }
 
+/* yönetim: üye listesi */
+.admin main {
+  padding: clamp(1.5rem, 4vw, 3rem) var(--edge) 4rem;
+}
+.admin h1 {
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem clamp(1.75rem, 4vw, 3.5rem);
+  margin: 1.75rem 0 2rem;
+}
+.totals dt {
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.totals dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.members {
+  overflow-x: auto;
+  background: var(--card);
+  border-radius: var(--r);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.members table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.members :is(th, td) {
+  padding: 0.8rem 1.25rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.members :is(th, td):first-child {
+  text-align: left;
+}
+.members thead th {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+.members tbody th {
+  max-width: 22rem;
+  overflow: hidden;
+  font-weight: 550;
+  text-overflow: ellipsis;
+}
+.members tbody tr {
+  border-top: 1px solid var(--rule);
+}
+.members tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+/* telefonda e-posta ile son görülme birlikte sığar, kalanı yana kayar */
+@media (max-width: 700px) {
+  .members :is(th, td) {
+    padding: 0.75rem 0.7rem;
+    font-size: 0.9375rem;
+  }
+  .members tbody th {
+    max-width: 10.5rem;
+  }
+}
+.totals[hidden],
+.members[hidden] {
+  display: none;
+}
+
 .text {
   max-width: calc(68ch + 2 * var(--pad));
   margin-left: calc(var(--edge) - var(--pad));
