@@ -66,6 +66,7 @@ export function openAccounts(file) {
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS logins (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS templates (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user_id, key));
+    CREATE TABLE IF NOT EXISTS admins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
   `);
   db.prepare('DELETE FROM logins WHERE expires < ?').run(Date.now());
   const q = {
@@ -79,6 +80,10 @@ export function openAccounts(file) {
     touch: db.prepare('UPDATE logins SET expires = ? WHERE token = ?'),
     delLogin: db.prepare('DELETE FROM logins WHERE token = ?'),
     delLogins: db.prepare('DELETE FROM logins WHERE user_id = ?'),
+    admin: db.prepare('SELECT 1 FROM admins WHERE user_id = ?'),
+    addAdmin: db.prepare('INSERT OR IGNORE INTO admins (user_id) VALUES (?)'),
+    delAdmin: db.prepare('DELETE FROM admins WHERE user_id = ?'),
+    members: db.prepare('SELECT u.id, u.email, u.created_at AS createdAt, MAX(l.expires) AS expires FROM users u LEFT JOIN logins l ON l.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC'),
     templates: db.prepare('SELECT key, value FROM templates WHERE user_id = ?'),
     putTemplate: db.prepare('INSERT INTO templates (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value'),
     delTemplate: db.prepare('DELETE FROM templates WHERE user_id = ? AND key = ?'),
@@ -129,6 +134,11 @@ export function openAccounts(file) {
       if (row.expires < now + LOGIN_MS - DAY) q.touch.run(now + LOGIN_MS, sha(token));
       return { id: row.id, email: row.email };
     },
+    /** Yetki hesaba bağlıdır (server/make-admin.mjs verir), hesap silinince düşer. */
+    isAdmin: (userId) => !!q.admin.get(userId),
+    setAdmin: (userId, on) => (on ? q.addAdmin : q.delAdmin).run(userId),
+    /** Üyeler, yeniden eskiye. lastLogin bir gün hassasiyetindedir (bkz. userFor); çıkış yapanda null. */
+    members: () => q.members.all().map(({ expires, ...u }) => ({ ...u, lastLogin: expires && expires - LOGIN_MS })),
     /** Kişisel şablonlar: { anahtar: JSON metni }. */
     templates: (userId) => Object.fromEntries(q.templates.all(userId).map((r) => [r.key, r.value])),
     putTemplate: (userId, key, value) => q.putTemplate.run(userId, key, value),
