@@ -56,7 +56,7 @@ interface State {
   loading: { symbol: string; progress: number } | null;
   error: string | null;
   /** Giriş yapan kullanıcı; yerel kullanımda (hesapsız) null */
-  user: { email: string } | null;
+  user: { email: string; admin?: boolean } | null;
   toast: { text: string; kind: 'info' | 'win' | 'loss' | 'error'; id: number } | null;
   playing: boolean;
   tool: Tool;

@@ -1163,18 +1163,11 @@ tbody tr:hover {
   margin-bottom: -4px;
   font-size: 15px;
 }
-.home-head rect {
+.home-head > svg rect {
   fill: var(--text);
 }
-.home-head path {
+.home-head > svg path {
   stroke: #0c0d0f;
-}
-.home-head a {
-  color: var(--muted);
-  text-decoration: none;
-}
-.home-head a:hover {
-  color: var(--text);
 }
 
 /* üst sıra: son oturum ve yeni oturum formu */

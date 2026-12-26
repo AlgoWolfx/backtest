@@ -172,15 +172,20 @@ async function listSessions(dir) {
   return list.map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
 }
 
+/** Üyenin oturumları ve kullandığı alan (sayılar). */
+async function usageOf(userId) {
+  const dir = path.join(USERS_DIR, userId);
+  const list = fs.existsSync(dir) ? await listSessions(dir) : [];
+  return { sessions: list.length, trades: list.reduce((a, s) => a + s.stats.trades, 0), bytes: list.length ? dirSize(dir) : 0, lastSave: list[0]?.updatedAt ?? 0 };
+}
+
 /** Yönetim sayfasının üye listesi. Yalnızca sayılar; oturumların içeriği verilmez. */
 async function listMembers() {
   const now = Date.now();
   const members = [];
   for (const { id, ...u } of accounts.members()) {
-    const dir = path.join(USERS_DIR, id);
-    const sessions = fs.existsSync(dir) ? await listSessions(dir) : [];
-    const lastSave = Math.min(now, sessions[0]?.updatedAt ?? 0);
-    members.push({ email: u.email, createdAt: u.createdAt, lastSeen: Math.max(u.createdAt, u.lastLogin ?? 0, lastSave), sessions: sessions.length, trades: sessions.reduce((a, s) => a + s.stats.trades, 0), bytes: sessions.length ? dirSize(dir) : 0 });
+    const { lastSave, ...usage } = await usageOf(id);
+    members.push({ email: u.email, createdAt: u.createdAt, lastSeen: Math.max(u.createdAt, u.lastLogin ?? 0, Math.min(now, lastSave)), ...usage });
   }
   const disk = fs.statfsSync(DATA_DIR);
   return { members, diskFree: disk.bavail * disk.bsize };
@@ -229,7 +234,15 @@ async function handleAccount(req, res, action, user) {
     return sendJson(res, 200, { ok: true });
   }
   if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
-  if (action === 'password' || action === 'delete') await confirmPassword(user, body.password);
+  if (action === 'others') {
+    accounts.endOtherLogins(user.id, readToken(req));
+    return sendJson(res, 200, { ok: true });
+  }
+  if (['email', 'password', 'delete'].includes(action)) await confirmPassword(user, body.password);
+  if (action === 'email') {
+    limits.register.take(clientIp(req)); // kayıttaki gibi: adresler denenerek üye aranamasın
+    return sendJson(res, 200, { user: { email: accounts.setEmail(user.id, body.email) } });
+  }
   if (action === 'password') {
     await accounts.setPassword(user.id, body.newPassword);
     return signIn(user);
@@ -273,6 +286,10 @@ async function handleApi(req, res, url) {
     if (req.method !== 'GET' && site && site !== 'same-origin') return sendJson(res, 403, { error: 'İzin yok' });
     if (parts[1] === 'auth') return handleAccount(req, res, parts[2], user);
     if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
+    if (parts[1] === 'account' && req.method === 'GET') {
+      const { lastSave: _, ...usage } = await usageOf(user.id);
+      return sendJson(res, 200, { ...accounts.profile(user.id), ...usage, maxBytes: QUOTA.bytes });
+    }
     if (parts[1] === 'admin') {
       if (!accounts.isAdmin(user.id) || req.method !== 'POST') return sendJson(res, 404, { error: 'Bulunamadı' });
       await confirmPassword(user, parseJson(await readBody(req, 10_000)).password);

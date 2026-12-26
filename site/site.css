@@ -209,13 +209,13 @@ a {
   gap: 1.75rem;
   margin-right: 1rem;
 }
-.top a:not(.brand, .button) {
+:is(.top, .links) > a:not(.brand, .button) {
   padding: 0.6rem 0;
   font-weight: 550;
   color: var(--soft);
   text-decoration: none;
 }
-.top a:not(.brand, .button):hover {
+:is(.top, .links) > a:not(.brand, .button):hover {
   color: var(--ink);
 }
 
@@ -819,27 +819,163 @@ form {
   display: none;
 }
 
-/* hesabım ve 404 */
+/* 404 */
 .account main {
   gap: 1.5rem;
   max-width: calc(30rem + 2 * var(--pad));
   padding: clamp(2rem, 7vh, 5rem) var(--pad) 5rem;
   margin-left: calc(var(--edge) - var(--pad));
 }
-.account h2 {
+
+/* hesap ayarları: solda bölümler, sağda satırlar; değiştirme formu satırın altında açılır */
+.settings main {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 44rem);
+  align-items: start;
+  gap: 2rem clamp(2rem, 5vw, 4.5rem);
+  padding: clamp(1.5rem, 5vh, 3.5rem) var(--edge) 5rem;
+}
+.settings h1 {
+  grid-column: 1 / -1;
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+}
+.settings h2 {
+  margin-bottom: 1rem;
   font-size: 1.375rem;
   letter-spacing: -0.015em;
 }
-.account section {
+.settings-nav {
+  position: sticky;
+  top: 5.5rem;
   display: grid;
-  gap: 1rem;
-  padding: 1.75rem;
-  background: var(--card);
-  border-radius: var(--r);
-  box-shadow: var(--lift);
+  gap: 2px;
 }
-.account form .button {
+.settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  font-weight: 550;
+  color: var(--soft);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--r-in);
+}
+.settings-nav a:hover {
+  color: var(--ink);
+}
+.settings-nav [aria-current] {
+  color: var(--ink);
+  background: var(--raise);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0 1.5rem;
+  font-size: 1.125rem;
+}
+.who .acct-face {
+  width: 56px;
+  height: 56px;
+  font-size: 1.5rem;
+}
+.who b,
+.set b {
+  min-width: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.set {
+  border-top: 1px solid var(--rule);
+}
+div.set,
+.set summary {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 4.25rem;
+  padding: 0.75rem 0;
+}
+.set span {
+  color: var(--soft);
+}
+.set summary {
+  list-style: none;
+  cursor: pointer;
+}
+.set summary::-webkit-details-marker {
+  display: none;
+}
+.set summary i {
+  padding: 0.5rem 1rem;
+  font-style: normal;
+  font-weight: 600;
+  background: var(--raise);
+  border-radius: var(--r-in);
+}
+.set summary:hover i {
+  background: #303338;
+}
+.set[open] summary i {
+  font-size: 0;
+}
+.set[open] summary i::after {
+  content: 'Vazgeç';
+  font-size: 1rem;
+}
+details.set form {
+  max-width: 26rem;
+  padding: 0.25rem 0 1.75rem;
+}
+.settings form .button {
   justify-self: start;
+}
+.set meter {
+  width: 8rem;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--raise);
+  border-radius: 3px;
+}
+.set meter::-webkit-meter-inner-element,
+.set meter::-webkit-meter-bar {
+  height: 100%;
+  background: none;
+  border: 0;
+}
+.set meter::-webkit-meter-optimum-value,
+.set meter::-moz-meter-bar {
+  background: var(--ink);
+}
+.settings [data-tab='sil'] p + form {
+  max-width: 26rem;
+  margin-top: 1.5rem;
+}
+.settings [hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .settings main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .settings-nav {
+    position: static;
+    grid-auto-flow: column;
+    justify-content: start;
+    margin-inline: -0.9rem;
+  }
+  div.set,
+  .set summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .set span {
+    grid-column: 1 / -1;
+    font-size: 0.9375rem;
+  }
 }
 
 /* yönetim: üye listesi */
