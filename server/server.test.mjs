@@ -30,7 +30,7 @@ async function start(env) {
     }
     return { status: r.status, json, headers: r.headers, cookie: r.headers.get('set-cookie')?.split(';')[0] };
   };
-  return { call, dir };
+  return { call, dir, base };
 }
 afterAll(async () => {
   for (const { child, dir } of running) {
@@ -131,6 +131,31 @@ describe('hesap modu', () => {
     expect((await s.call('GET', '/api/sessions', { cookie: two })).status).toBe(401);
     expect((await s.call('GET', '/api/account', { cookie: one })).json.logins).toBe(1);
     expect((await s.call('GET', '/api/sessions', { cookie: ali })).status).toBe(200); // başka üyeye dokunmaz
+  });
+
+  it('sorun bildirme: yalnızca üye yazar, yalnızca yönetici okur, hesapla birlikte silinir', async () => {
+    const headers = { 'cf-connecting-ip': '10.0.0.10', 'user-agent': 'Deneme/1' };
+    const post = (url, cookie, body) => s.call('POST', url, { cookie, body, headers });
+    const naz = (await post('/api/auth/register', null, { email: 'naz@ornek.com', password: 'parola-naz' })).cookie;
+    expect((await post('/api/auth/feedback', null, { text: 'x' })).status).toBe(401);
+    expect((await post('/api/auth/feedback', naz, { text: '  ' })).status).toBe(400);
+    expect((await post('/api/auth/feedback', naz, { text: 'a'.repeat(3001) })).status).toBe(400);
+    expect((await post('/api/auth/feedback', naz, { text: ' <b>Grafik</b> dondu ' })).status).toBe(200);
+    expect((await post('/api/admin', naz, { password: 'parola-naz' })).status).toBe(404);
+    spawnSync(process.execPath, ['server/make-admin.mjs', 'veli@ornek.com'], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir } });
+    const read = async () => (await post('/api/admin', veli, { password: 'parola-veli' })).json.feedback;
+    expect(await read()).toMatchObject([{ email: 'naz@ornek.com', text: '<b>Grafik</b> dondu', browser: 'Deneme/1' }]);
+    for (let i = 0; i < 10; i++) await post('/api/auth/feedback', naz, { text: 'yine' });
+    expect((await post('/api/auth/feedback', naz, { text: 'yine' })).status).toBe(429);
+    await post('/api/auth/delete', naz, { password: 'parola-naz' });
+    expect(await read()).toEqual([]);
+    spawnSync(process.execPath, ['server/make-admin.mjs', 'veli@ornek.com', '--kaldir'], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir } });
+  });
+
+  it('robots ve site haritası sitenin kendi adresini taşır', async () => {
+    const text = async (p, headers) => (await fetch(s.base + p, { headers })).text();
+    expect(await text('/robots.txt')).toContain(`Sitemap: ${s.base}/sitemap.xml`);
+    expect(await text('/sitemap.xml', { 'x-forwarded-proto': 'https' })).toContain(`<loc>${s.base.replace('http', 'https')}/rehber</loc>`);
   });
 
   it('parola değişince eski girişler düşer; çıkış ve hesap silme her şeyi kapatır', async () => {

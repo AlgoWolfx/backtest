@@ -21,7 +21,7 @@ Geliştirme modu (kod değiştikçe sayfa yenilenir): `npm run dev`
 ## Yayın (hesaplı kullanım)
 
 `BACKTEST_ACCOUNTS=1` ile sunucu herkese açık kullanıma geçer: `/` tanıtım sayfası, `/kayit`, `/giris`, `/hesap`, `/gizlilik`,
-`/panel`. Her kullanıcının oturumları ayrı klasördedir (`data/users/<id>/`); hesaplar `data/accounts.db` içindedir
+`/kosullar`, `/rehber`, `/panel`. Her kullanıcının oturumları ayrı klasördedir (`data/users/<id>/`); hesaplar `data/accounts.db` içindedir
 (parolalar scrypt ile özetlenir). Bu ayar yokken (Backtest.bat) giriş istenmez, her şey eskisi gibi çalışır.
 
 ```bash

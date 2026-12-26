@@ -11,7 +11,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
     <meta name="theme-color" content="#0c0d0f" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ededeb'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%230c0d0f' stroke-width='3' stroke-linecap='round'/></svg>" />
+    <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/site/site.css" />
     <script type="module" src="/site/hesap.ts"></script>
     <script type="module" src="/site/forms.ts"></script>
@@ -32,6 +32,7 @@
         <nav class="settings-nav" aria-label="Ayar bölümleri">
           <a href="#hesap">Hesap</a>
           <a href="#guvenlik">Güvenlik</a>
+          <a href="#destek">Sorun bildir</a>
           <a href="#sil">Hesabı sil</a>
         </nav>
         <div>
@@ -101,6 +102,19 @@
                 <p class="form-message" role="alert"></p>
               </form>
             </div>
+          </section>
+          <section data-tab="destek" hidden>
+            <h2>Sorun bildir</h2>
+            <p>Bir şey çalışmadıysa ya da bir özellik istiyorsan yaz. Hatalarda ne yaptığını, hangi parite ve tarihte olduğunu eklersen daha çabuk bulunur.</p>
+            <form data-action="feedback" data-done="Mesajın ulaştı, teşekkürler.">
+              <div class="field">
+                <label for="text">Mesajın</label>
+                <textarea id="text" name="text" rows="6" required maxlength="3000"></textarea>
+                <small>Tarayıcının adı ve sürümü de eklenir. Yanıt gerekirse hesabındaki e-postaya yazılır.</small>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <button class="button" type="submit" data-busy="Gönderiliyor">Gönder</button>
+            </form>
           </section>
           <section data-tab="sil" hidden>
             <h2>Hesabı sil</h2>

@@ -37,9 +37,13 @@ const limits = {
   login: limiter(10, 15 * 60_000), // e-posta + IP başına
   loginIp: limiter(50, 15 * 60_000),
   register: limiter(10, 60 * 60_000), // IP başına
+  feedback: limiter(10, 60 * 60_000), // üye başına
 };
 /** Hesap modundaki sayfalar. Yerelde her adres doğrudan paneli açar. */
-const PAGES = { '/': '/site/index.html', '/giris': '/site/giris.html', '/kayit': '/site/kayit.html', '/hesap': '/site/hesap.html', '/gizlilik': '/site/gizlilik.html', '/panel': '/index.html' };
+const PAGES = { '/': '/site/index.html', '/giris': '/site/giris.html', '/kayit': '/site/kayit.html', '/hesap': '/site/hesap.html', '/gizlilik': '/site/gizlilik.html', '/kosullar': '/site/kosullar.html', '/rehber': '/site/rehber.html', '/panel': '/index.html' };
+
+/** Arama motorlarına ve paylaşım kartlarına açık sayfalar. */
+const PUBLIC_PAGES = ['/', '/rehber', '/kayit', '/giris', '/kosullar', '/gizlilik'];
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 
@@ -188,7 +192,7 @@ async function listMembers() {
     members.push({ email: u.email, createdAt: u.createdAt, lastSeen: Math.max(u.createdAt, u.lastLogin ?? 0, Math.min(now, lastSave)), ...usage });
   }
   const disk = fs.statfsSync(DATA_DIR);
-  return { members, diskFree: disk.bavail * disk.bsize };
+  return { members, feedback: accounts.feedback(), diskFree: disk.bavail * disk.bsize };
 }
 
 const isHttps = (req) => req.headers['x-forwarded-proto'] === 'https';
@@ -234,6 +238,11 @@ async function handleAccount(req, res, action, user) {
     return sendJson(res, 200, { ok: true });
   }
   if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
+  if (action === 'feedback') {
+    limits.feedback.take(user.id);
+    accounts.addFeedback(user.id, body.text, req.headers['user-agent']);
+    return sendJson(res, 200, { ok: true });
+  }
   if (action === 'others') {
     accounts.endOtherLogins(user.id, readToken(req));
     return sendJson(res, 200, { ok: true });
@@ -412,6 +421,13 @@ function serveStatic(req, res, pathname) {
   }
   const type = MIME[path.extname(file)] || 'application/octet-stream';
   const headers = { 'Content-Type': type, 'Cache-Control': rel.startsWith('/assets/') && status === 200 ? 'public, max-age=31536000, immutable' : 'no-cache' };
+  const url = new URL(req.url, 'http://localhost').pathname;
+  if (accounts && status === 200 && PUBLIC_PAGES.includes(url)) {
+    // Paylaşım kartı ve arama motoru tam adres ister; alan adı değişince kendiliğinden değişir.
+    const origin = originOf(req);
+    const tags = `<link rel="canonical" href="${origin}${url}" /><meta property="og:url" content="${origin}${url}" /><meta property="og:image" content="${origin}/og.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /></head>`;
+    return send(req, res, headers, fs.readFileSync(file, 'utf8').replace('</head>', tags));
+  }
   if (/^(text|image\/svg|application\/json)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
     res.writeHead(status, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
     return fs.createReadStream(file).pipe(zlib.createGzip()).pipe(res);
@@ -431,6 +447,18 @@ function serveStatic(req, res, pathname) {
   }
   res.writeHead(status, type === 'video/mp4' ? { ...headers, 'Accept-Ranges': 'bytes', 'Content-Length': size } : headers);
   fs.createReadStream(file).pipe(res);
+}
+
+/** Sitenin dışarıdan görünen adresi. Host başlığını istemci yazar: beklenmeyen karakter varsa kullanılmaz. */
+function originOf(req) {
+  const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.headers.host ?? '') ? req.headers.host : 'localhost';
+  return `${isHttps(req) ? 'https' : 'http'}://${host}`;
+}
+
+function send(req, res, headers, text) {
+  const zip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+  res.writeHead(200, { ...headers, ...(zip && { 'Content-Encoding': 'gzip' }), Vary: 'Accept-Encoding' });
+  res.end(zip ? zlib.gzipSync(text) : text);
 }
 
 /** Hesap modunda adresi sayfaya çevirir; giriş gerekiyorsa (ya da gerekmiyorsa) yönlendirir ve null döner. */
@@ -464,6 +492,11 @@ const server = http.createServer(async (req, res) => {
       if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+    if (accounts && url.pathname === '/robots.txt') return send(req, res, { 'Content-Type': 'text/plain; charset=utf-8' }, `User-agent: *\nDisallow: /api/\nSitemap: ${originOf(req)}/sitemap.xml\n`);
+    if (accounts && url.pathname === '/sitemap.xml') {
+      const urls = PUBLIC_PAGES.map((p) => `<url><loc>${originOf(req)}${p}</loc></url>`).join('');
+      return send(req, res, { 'Content-Type': 'application/xml; charset=utf-8' }, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+    }
     const pathname = accounts ? routePage(req, res, url.pathname) : url.pathname;
     if (pathname == null) return;
     if (vite) {

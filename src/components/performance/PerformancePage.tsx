@@ -6,6 +6,8 @@ import { chronologyIssue, entryTime, EXECUTION_MODEL, type Trade } from '../../c
 import { ACCOUNT_GROUPS, presetOf, type Account } from '../../core/account';
 import { describeRules } from '../session/SessionScreen';
 import { flagLabel, fmtMoney, fmtNy, fmtPrice, fmtR, reasonLabel } from '../../lib/format';
+import { saveText } from '../../lib/csv';
+import { tradesCsv } from '../../lib/tradesCsv';
 import { shotUrl } from '../../lib/shots';
 import { editReview, setTradeNote, useStore } from '../../store';
 import { Icons } from '../common/icons';
@@ -91,7 +93,12 @@ export function PerformancePage() {
           )}
 
           <section className="card">
-            <h2>İşlem günlüğü</h2>
+            <div className="journal-head">
+              <h2>İşlem günlüğü</h2>
+              <button className="btn" onClick={() => saveText(`${session.name.replace(/[^\p{L}\d_-]+/gu, '_')}_islemler.csv`, tradesCsv(trades))}>
+                Excel için indir (CSV)
+              </button>
+            </div>
             <div className="journal">
               {journal.map((t, i) => (
                 <JournalEntry key={t.id} trade={t} n={journal.length - i} balance={balanceAfter.get(t.id)} sessionId={session.id} onZoom={setLightbox} />

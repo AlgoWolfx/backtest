@@ -9,6 +9,13 @@ interface Member {
   bytes: number;
 }
 
+interface Message {
+  email: string;
+  at: number;
+  text: string;
+  browser: string;
+}
+
 const DAY = 86_400_000;
 const num = (v: number) => v.toLocaleString('tr-TR');
 const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} GB` : b >= 1e6 ? `${(b / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB` : `${num(Math.ceil(b / 1e3))} KB`);
@@ -20,7 +27,7 @@ const daysAgo = (t: number) => relative.format(Math.round((midnight(t) - midnigh
 
 const el = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
 
-function show({ members, diskFree }: { members: Member[]; diskFree: number }) {
+function show({ members, feedback, diskFree }: { members: Member[]; feedback: Message[]; diskFree: number }) {
   const recent = (key: 'createdAt' | 'lastSeen') => num(members.filter((m) => m[key] > Date.now() - 7 * DAY).length);
   const totals = document.querySelector<HTMLElement>('.totals')!;
   for (const [label, value] of [
@@ -44,6 +51,19 @@ function show({ members, diskFree }: { members: Member[]; diskFree: number }) {
       return row;
     }),
   );
+  const inbox = document.querySelector<HTMLElement>('.feedback')!;
+  inbox.append(
+    ...feedback.map((m) => {
+      const box = document.createElement('article');
+      const who = el('p', '');
+      const mail = Object.assign(document.createElement('a'), { href: `mailto:${encodeURIComponent(m.email)}`, textContent: m.email });
+      who.append(mail, `, ${date.format(m.at)}`);
+      box.append(who, el('p', m.text), el('small', m.browser));
+      return box;
+    }),
+  );
+  if (!feedback.length) inbox.append(el('p', 'Henüz mesaj yok.'));
+  inbox.hidden = false;
   totals.hidden = false;
   document.querySelector<HTMLElement>('.members')!.hidden = false;
 }

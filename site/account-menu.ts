@@ -17,6 +17,7 @@ const ICONS = {
   members: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.4-3 2.5-4.5 5.5-4.5s5.1 1.5 5.5 4.5M15.5 5.3a3 3 0 0 1 0 5.4M17 14.8c2 .5 3.2 1.9 3.5 4.2',
   home: 'M4 11.5 12 5l8 6.5M6.5 10v9h11v-9',
   help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.7 9.7a2.4 2.4 0 1 1 3.6 2c-.9.5-1.3 1-1.3 1.8M12 16.5v.1',
+  note: 'M5 5h14v11h-7l-4 3.5V16H5zM9 9h6M9 12h4',
   out: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9.5',
 };
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}" /></svg>`;
@@ -36,7 +37,8 @@ export function accountMenu(user: Member): HTMLElement {
       ${user.admin ? link('/admin', 'members', 'Üyeler') : ''}
       <hr />
       ${link('/', 'home', 'Ana sayfa')}
-      ${link('/#sorular', 'help', 'Sık sorulan sorular')}
+      ${link('/rehber', 'help', 'Nasıl kullanılır')}
+      <a href="/hesap#destek">${icon('note')}Sorun bildir</a>
       <hr />
       <button type="button" data-out>${icon('out')}<span>Çıkış yap</span></button>
     </div>`;
