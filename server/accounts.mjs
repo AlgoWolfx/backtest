@@ -66,6 +66,7 @@ export function openAccounts(file) {
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS logins (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS templates (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user_id, key));
+    CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, at INTEGER NOT NULL, text TEXT NOT NULL, browser TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS admins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
   `);
   db.prepare('DELETE FROM logins WHERE expires < ?').run(Date.now());
@@ -88,6 +89,8 @@ export function openAccounts(file) {
     delAdmin: db.prepare('DELETE FROM admins WHERE user_id = ?'),
     members: db.prepare('SELECT u.id, u.email, u.created_at AS createdAt, MAX(l.expires) AS expires FROM users u LEFT JOIN logins l ON l.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC'),
     templates: db.prepare('SELECT key, value FROM templates WHERE user_id = ?'),
+    addFeedback: db.prepare('INSERT INTO feedback (user_id, at, text, browser) VALUES (?, ?, ?, ?)'),
+    feedback: db.prepare('SELECT u.email, f.at, f.text, f.browser FROM feedback f JOIN users u ON u.id = f.user_id ORDER BY f.id DESC LIMIT 200'),
     putTemplate: db.prepare('INSERT INTO templates (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value'),
     delTemplate: db.prepare('DELETE FROM templates WHERE user_id = ? AND key = ?'),
   };
@@ -151,6 +154,14 @@ export function openAccounts(file) {
     setAdmin: (userId, on) => (on ? q.addAdmin : q.delAdmin).run(userId),
     /** Üyeler, yeniden eskiye. lastLogin bir gün hassasiyetindedir (bkz. userFor); çıkış yapanda null. */
     members: () => q.members.all().map(({ expires, ...u }) => ({ ...u, lastLogin: expires && expires - LOGIN_MS })),
+    addFeedback(userId, textRaw, browser) {
+      const text = typeof textRaw === 'string' ? textRaw.trim() : '';
+      if (!text) throw new HttpError(400, 'Mesajını yaz.');
+      if (text.length > 3000) throw new HttpError(400, 'Mesaj en fazla 3000 karakter olabilir.');
+      q.addFeedback.run(userId, Date.now(), text, String(browser ?? '').slice(0, 300));
+    },
+    /** Son 200 mesaj, yeniden eskiye. */
+    feedback: () => q.feedback.all(),
     /** Kişisel şablonlar: { anahtar: JSON metni }. */
     templates: (userId) => Object.fromEntries(q.templates.all(userId).map((r) => [r.key, r.value])),
     putTemplate: (userId, key, value) => q.putTemplate.run(userId, key, value),

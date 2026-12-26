@@ -1163,12 +1163,6 @@ tbody tr:hover {
   margin-bottom: -4px;
   font-size: 15px;
 }
-.home-head > svg rect {
-  fill: var(--text);
-}
-.home-head > svg path {
-  stroke: #0c0d0f;
-}
 
 /* üst sıra: son oturum ve yeni oturum formu */
 .desk {
@@ -2046,6 +2040,56 @@ tbody tr:hover {
   margin: 8px 0;
 }
 
+.journal-head {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+}
+.first a {
+  margin-left: 6px;
+  color: var(--text);
+}
+.crash {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  max-width: 460px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 24px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.crash h1,
+.crash p {
+  margin: 0;
+}
+.crash h1 {
+  font-size: 24px;
+}
+.crash a {
+  color: var(--text);
+}
+.crash code {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.crash div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.crash button {
+  padding: 10px 18px;
+  font-weight: 600;
+  color: #0c0d0f;
+  background: var(--text);
+  border: 0;
+  border-radius: 8px;
+}
 .fatal {
   padding: 40px;
   color: var(--red);

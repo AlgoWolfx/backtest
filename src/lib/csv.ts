@@ -1,5 +1,8 @@
 export function downloadCsv(filename: string, header: string[], rows: (string | number)[][]) {
-  const csv = [header, ...rows].map((r) => r.join(',')).join('\n');
+  saveText(filename, [header, ...rows].map((r) => r.join(',')).join('\n'));
+}
+
+export function saveText(filename: string, csv: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = filename;

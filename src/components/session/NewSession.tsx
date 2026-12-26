@@ -20,13 +20,15 @@ const START_TFS = TIMEFRAMES.filter((t) => t.seconds <= 4 * 3600);
 const RISKS = [0.25, 0.5, 1, 2];
 const isoDay = (day: number) => new Date(day * 86400_000).toISOString().slice(0, 10);
 
+const FIRST_DAY = '2025-01-06';
+
 export function NewSession({ active }: { active: boolean }) {
   const all = useStore((s) => s.symbols);
   const symbols = useMemo(() => all.filter((s) => s.available), [all]);
   const loading = useStore((s) => s.loading);
   const zones = useStore((s) => s.sessionSettings.sessions);
   const daily = useDaily(symbols, active);
-  const [form, setForm] = useState({ name: '', symbol: 'EURUSD', date: '2025-01-06', time: '09:30', tf: '15m' as TF, balance: 100_000, risk: 1, commission: 0 });
+  const [form, setForm] = useState({ name: '', symbol: 'EURUSD', date: FIRST_DAY, time: '09:30', tf: '15m' as TF, balance: 100_000, risk: 1, commission: 0 });
   const [preset, setPreset] = useState('personal');
   const [rules, setRules] = useState<AccountRules>(ACCOUNT_PRESETS[0].rules);
   const [page, setPage] = useState<'main' | 'rules' | null>(null); // null = ilk açılış (kayma animasyonu yok)
@@ -64,6 +66,10 @@ export function NewSession({ active }: { active: boolean }) {
     const date = range && randomTradingDay(range.from, range.to, form.time);
     if (date) put({ date });
   };
+  // Yalnızca son aylar indirilmişse örnek gün veride yoktur: olan günlerden biri seçilir.
+  useEffect(() => {
+    if (range && form.date === FIRST_DAY && startTime != null && startTime < range.from) random();
+  }, [range?.from]);
   const create = async () => {
     if (startTime == null || errors.length) return;
     setBusy(true);

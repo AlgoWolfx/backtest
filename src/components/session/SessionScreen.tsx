@@ -60,7 +60,9 @@ export function SessionScreen() {
         {!sessions.length && (
           <header className="first">
             <h1>İlk oturumunu kur</h1>
-            <p>Parite ve gün seç, saatini ve hesabını belirle. Fiyat o andan sonra mum mum açılır.</p>
+            <p>
+              Parite ve gün seç, saatini ve hesabını belirle. Fiyat o andan sonra mum mum açılır.{user && <a href="/rehber">Nasıl kullanılır?</a>}
+            </p>
           </header>
         )}
         {!setup && <LastSession s={sessions[0]} />}
