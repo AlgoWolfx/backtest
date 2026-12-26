@@ -425,7 +425,7 @@ function serveStatic(req, res, pathname) {
   if (accounts && status === 200 && PUBLIC_PAGES.includes(url)) {
     // Paylaşım kartı ve arama motoru tam adres ister; alan adı değişince kendiliğinden değişir.
     const origin = originOf(req);
-    const tags = `<link rel="canonical" href="${origin}${url}" /><meta property="og:url" content="${origin}${url}" /><meta property="og:image" content="${origin}/og.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /></head>`;
+    const tags = `<link rel="canonical" href="${origin}${url}" /><meta property="og:url" content="${origin}${url}" /><meta property="og:image" content="${origin}/${url === '/rehber' ? 'og-rehber' : 'og'}.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /></head>`;
     return send(req, res, headers, fs.readFileSync(file, 'utf8').replace('</head>', tags));
   }
   if (/^(text|image\/svg|application\/json)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {

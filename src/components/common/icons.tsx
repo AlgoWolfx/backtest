@@ -262,8 +262,8 @@ export const Icons = {
   ),
   logo: () => (
     <svg width="22" height="22" viewBox="0 0 32 32">
-      <rect width="32" height="32" rx="7" fill="#1a1d23" />
-      <path d="M8 20v-8M14 24V9M20 18v-6M26 14V7" stroke="#2962ff" strokeWidth="3" strokeLinecap="round" />
+      <rect width="32" height="32" rx="8" fill="#ededeb" />
+      <path d="M6 12h1V8h2v4h1v10H9v4H7v-4H6zM12 8h2V4h2v4h2v10h-2v4h-2v-4h-2zM20 10h8v14h-8zM22 12v10h4V12z" fill="#0c0d0f" fillRule="evenodd" />
     </svg>
   ),
 };

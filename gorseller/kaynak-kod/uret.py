@@ -101,7 +101,7 @@ def card(name,src,headline,sub,fs,frame):
         body += place('small',pad,top+(119 if og else 144)+round(fs*1.04*(1+headline.count('<br>')))+(26 if og else 32),f'font-size:{25 if og else 40}px;white-space:nowrap',sub)
     render(name,w,h,body+crop(src,*frame))
 card('og-ana','emir','Sonraki mumu<br>görmeden<br>karar ver.','Mum mum backtest.<br>Tarayıcında, ücretsiz.',70,(604,106,532,418,728,187,.64))
-card('og-rehber','oturum','İlk backtestin<br>için beş adım.','GXREPLAY nasıl kullanılır',73,(604,64,532,502,552,379,1))
+card('og-rehber','oturum','İlk backtestin<br>için beş adım.','GXREPLAY nasıl kullanılır',73,(604,76,532,478,552,379,1))
 card('duyuru-dikey','emir','Sonraki mumu<br>görmeden karar ver.','Ücretsiz backtest.',96,(72,584,936,694,601,117,.98))
 card('duyuru-hikaye','ilerlet','Geçmişe dön,<br>mumları tek tek aç.','Ücretsiz backtest.',99,(72,778,936,875,64,118,.97))
 card('ozellik-sablon','sablon','FVG, Order Block, Breaker.<br>Şablonların hazır.','',75,(72,446,936,832,57,55,.947))
