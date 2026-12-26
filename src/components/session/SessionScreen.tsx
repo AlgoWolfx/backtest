@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore, type SessionSummary } from '../../store';
 import { DATA_SOURCES } from '../../core/data';
 import type { AccountRules } from '../../core/account';
@@ -7,6 +7,7 @@ import { LastSession } from './LastSession';
 import { NewSession } from './NewSession';
 import { SessionTable, signCls } from './SessionTable';
 import { Icons } from '../common/icons';
+import { accountMenu, type Member } from '../../../site/account-menu';
 
 /** Kuralları sade bir cümleyle özetler. */
 export function describeRules(r: AccountRules, balance: number): string {
@@ -18,6 +19,13 @@ export function describeRules(r: AccountRules, balance: number): string {
   if (r.minTradingDays) parts.push(`en az ${r.minTradingDays} işlem günü`);
   if (!parts.length) return 'Kural yok: hesap patlamaz, hedef yok (serbest kişisel hesap).';
   return `Kurallar: ${parts.join(' · ')}. Limitler equity (açık pozisyon dahil) ile her dakika denetlenir; aşılırsa tüm pozisyonlar kapanır ve hesap patlar.`;
+}
+
+/** Sitedekiyle aynı hesap menüsü. */
+function AccountMenu({ user }: { user: Member }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current!.replaceChildren(accountMenu(user)), [user]);
+  return <div ref={ref} />;
 }
 
 export function SessionScreen() {
@@ -46,11 +54,7 @@ export function SessionScreen() {
             </div>
           )}
           <div className="spacer" />
-          {user && (
-            <a href="/hesap" title={user.email}>
-              Hesabım
-            </a>
-          )}
+          {user && <AccountMenu user={user} />}
         </header>
 
         {!sessions.length && (

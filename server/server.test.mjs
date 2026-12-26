@@ -110,6 +110,29 @@ describe('hesap modu', () => {
     expect((await s.call('DELETE', '/api/sessions/s1', { cookie: ali, headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403);
   });
 
+  it('hesap ayarları: bilgiler, e-posta değiştirme, diğer cihazlardan çıkış', async () => {
+    const headers = { 'cf-connecting-ip': '10.0.0.9' };
+    const post = (action, cookie, body) => s.call('POST', `/api/auth/${action}`, { cookie, body, headers });
+    const one = (await post('register', null, { email: 'eda@ornek.com', password: 'parola-eda' })).cookie;
+    const two = (await post('login', null, { email: 'eda@ornek.com', password: 'parola-eda' })).cookie;
+    await s.call('PUT', '/api/sessions/e1', { cookie: one, body: session('e1') });
+    expect((await s.call('GET', '/api/account')).status).toBe(401);
+    const info = (await s.call('GET', '/api/account', { cookie: one })).json;
+    expect(info).toMatchObject({ logins: 2, sessions: 1, trades: 0, maxBytes: 200e6 });
+    expect(info.bytes).toBeGreaterThan(0);
+
+    expect((await post('email', one, { password: 'yanlis', email: 'eda2@ornek.com' })).status).toBe(403);
+    expect((await post('email', one, { password: 'parola-eda', email: 'ali@ornek.com' })).status).toBe(409);
+    expect((await post('email', one, { password: 'parola-eda', email: 'bozuk' })).status).toBe(400);
+    expect((await post('email', one, { password: 'parola-eda', email: ' Eda2@Ornek.com ' })).json.user.email).toBe('eda2@ornek.com');
+    expect((await post('login', null, { email: 'eda@ornek.com', password: 'parola-eda' })).status).toBe(401);
+
+    expect((await post('others', one)).status).toBe(200);
+    expect((await s.call('GET', '/api/sessions', { cookie: two })).status).toBe(401);
+    expect((await s.call('GET', '/api/account', { cookie: one })).json.logins).toBe(1);
+    expect((await s.call('GET', '/api/sessions', { cookie: ali })).status).toBe(200); // başka üyeye dokunmaz
+  });
+
   it('parola değişince eski girişler düşer; çıkış ve hesap silme her şeyi kapatır', async () => {
     const first = (await s.call('POST', '/api/auth/register', { body: { email: 'can@ornek.com', password: 'parola-can' } })).cookie;
     await s.call('PUT', '/api/sessions/c1', { cookie: first, body: session('c1') });

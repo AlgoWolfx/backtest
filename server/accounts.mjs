@@ -74,12 +74,15 @@ export function openAccounts(file) {
     byId: db.prepare('SELECT * FROM users WHERE id = ?'),
     addUser: db.prepare('INSERT INTO users (id, email, password, created_at) VALUES (?, ?, ?, ?)'),
     setPassword: db.prepare('UPDATE users SET password = ? WHERE id = ?'),
+    setEmail: db.prepare('UPDATE users SET email = ? WHERE id = ?'),
     delUser: db.prepare('DELETE FROM users WHERE id = ?'),
     addLogin: db.prepare('INSERT INTO logins (token, user_id, expires) VALUES (?, ?, ?)'),
     login: db.prepare('SELECT u.id, u.email, l.expires FROM logins l JOIN users u ON u.id = l.user_id WHERE l.token = ? AND l.expires > ?'),
     touch: db.prepare('UPDATE logins SET expires = ? WHERE token = ?'),
     delLogin: db.prepare('DELETE FROM logins WHERE token = ?'),
     delLogins: db.prepare('DELETE FROM logins WHERE user_id = ?'),
+    delOtherLogins: db.prepare('DELETE FROM logins WHERE user_id = ? AND token <> ?'),
+    countLogins: db.prepare('SELECT COUNT(*) AS n FROM logins WHERE user_id = ? AND expires > ?'),
     admin: db.prepare('SELECT 1 FROM admins WHERE user_id = ?'),
     addAdmin: db.prepare('INSERT OR IGNORE INTO admins (user_id) VALUES (?)'),
     delAdmin: db.prepare('DELETE FROM admins WHERE user_id = ?'),
@@ -118,6 +121,13 @@ export function openAccounts(file) {
       q.setPassword.run(await hashPassword(cleanPassword(passwordRaw)), userId);
       q.delLogins.run(userId);
     },
+    setEmail(userId, emailRaw) {
+      const email = cleanEmail(emailRaw);
+      const owner = q.byEmail.get(email);
+      if (owner && owner.id !== userId) throw new HttpError(409, 'Bu e-posta başka bir hesapta kayıtlı.');
+      q.setEmail.run(email, userId);
+      return email;
+    },
     findByEmail: (email) => q.byEmail.get(cleanEmail(email)),
     remove: (userId) => q.delUser.run(userId),
     startLogin(userId) {
@@ -126,6 +136,8 @@ export function openAccounts(file) {
       return token;
     },
     endLogin: (token) => q.delLogin.run(sha(token)),
+    endOtherLogins: (userId, token) => q.delOtherLogins.run(userId, sha(token)),
+    profile: (userId) => ({ createdAt: q.byId.get(userId).created_at, logins: q.countLogins.get(userId, Date.now()).n }),
     userFor(token) {
       if (!token) return null;
       const now = Date.now();

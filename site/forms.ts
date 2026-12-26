@@ -81,10 +81,11 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-action]
           return location.assign(form.dataset.then);
         }
         form.reset();
-        return message(form, form.dataset.done ?? '', true);
+        message(form, form.dataset.done ?? '', true);
+        return form.dispatchEvent(new CustomEvent('done', { bubbles: true, detail: await r.json() }));
       }
       message(form, (await r.json().catch(() => null))?.error ?? 'Sunucu yanıt vermedi. Biraz sonra tekrar dene.');
-      if (r.status === 409) {
+      if (r.status === 409 && form.dataset.action === 'register') {
         message(form, 'Bu e-posta ile bir hesap var.');
         const a = Object.assign(document.createElement('a'), { href: '/giris', textContent: 'Giriş yap' });
         form.querySelector('.form-message')!.append(' ', a);
@@ -148,13 +149,6 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-reveal]')) {
     b.setAttribute('aria-label', show ? 'Parolayı gizle' : 'Parolayı göster');
     input.focus();
   });
-}
-
-const email = document.querySelector('[data-email]');
-if (email) {
-  const me = await fetch('/api/me').then((r) => r.json());
-  email.textContent = me.user?.email ?? '';
-  document.querySelector<HTMLElement>('[data-admin]')!.hidden = !me.user?.admin;
 }
 
 export {};

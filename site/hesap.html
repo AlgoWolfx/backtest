@@ -3,19 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hesabım | GXREPLAY</title>
+    <title>Hesap ayarları | GXREPLAY</title>
     <meta name="description" content="Hesap ayarları." />
     <meta name="robots" content="noindex" />
-    <meta property="og:title" content="Hesabım | GXREPLAY" />
+    <meta property="og:title" content="Hesap ayarları | GXREPLAY" />
     <meta property="og:description" content="Hesap ayarları." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
     <meta name="theme-color" content="#0c0d0f" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ededeb'/><path d='M8 20v-8M14 24V9M20 18v-6M26 14V7' stroke='%230c0d0f' stroke-width='3' stroke-linecap='round'/></svg>" />
     <link rel="stylesheet" href="/site/site.css" />
+    <script type="module" src="/site/hesap.ts"></script>
     <script type="module" src="/site/forms.ts"></script>
   </head>
-  <body class="account">
+  <body class="settings">
       <header class="top">
         <a class="brand" href="/">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
@@ -24,44 +25,99 @@
           </svg>
           GXREPLAY
         </a>
-        <a href="/panel">Panele dön</a>
+        <a class="button" href="/panel">Paneli aç</a>
       </header>
       <main>
-        <h1>Hesabım</h1>
-        <p data-email></p>
-        <p data-admin hidden><a href="/admin">Üyeleri gör</a></p>
-        <form data-action="logout" data-then="/">
-          <p class="form-message" role="alert"></p>
-          <button class="button" type="submit">Çıkış yap</button>
-        </form>
-        <section>
-          <h2>Parolayı değiştir</h2>
-          <form data-action="password" data-done="Parola değişti. Diğer cihazlardaki girişler kapatıldı.">
-          <div class="field">
-            <label for="old">Mevcut parola</label>
-            <input id="old" name="password" type="password" autocomplete="current-password" required maxlength="200" />
-          </div>
-          <div class="field">
-            <label for="new">Yeni parola</label>
-            <input id="new" name="newPassword" type="password" autocomplete="new-password" required maxlength="200" minlength="8" aria-describedby="new-hint" />
-            <small id="new-hint">En az 8 karakter.</small>
-          </div>
-          <p class="form-message" role="alert"></p>
-            <button class="button" type="submit">Parolayı değiştir</button>
-          </form>
-        </section>
-        <section>
-          <h2>Hesabı sil</h2>
-          <p>Hesabın, bütün oturumların, işlem görüntülerin ve şablonların hemen silinir. Geri alınamaz.</p>
-          <form data-action="delete" data-then="/">
-          <div class="field">
-            <label for="confirm">Mevcut parola</label>
-            <input id="confirm" name="password" type="password" autocomplete="current-password" required maxlength="200" />
-          </div>
-          <p class="form-message" role="alert"></p>
-            <button class="button" type="submit">Hesabı kalıcı olarak sil</button>
-          </form>
-        </section>
+        <h1>Ayarlar</h1>
+        <nav class="settings-nav" aria-label="Ayar bölümleri">
+          <a href="#hesap">Hesap</a>
+          <a href="#guvenlik">Güvenlik</a>
+          <a href="#sil">Hesabı sil</a>
+        </nav>
+        <div>
+          <section data-tab="hesap">
+            <h2>Hesap</h2>
+            <div class="who">
+              <span class="acct-face" aria-hidden="true"></span>
+              <b data-email></b>
+            </div>
+            <details class="set">
+              <summary><span>E-posta</span><b data-email></b><i>Değiştir</i></summary>
+              <form data-action="email" data-done="E-posta değişti. Bundan sonra yeni adresinle giriş yap.">
+                <div class="field">
+                  <label for="email">Yeni e-posta</label>
+                  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" data-suggest />
+                </div>
+                <div class="field">
+                  <label for="email-pass">Mevcut parola</label>
+                  <div class="secret">
+                    <input id="email-pass" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+                    <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
+                  </div>
+                </div>
+                <p class="form-message" role="alert"></p>
+                <button class="button" type="submit" data-busy="Değiştiriliyor">E-postayı değiştir</button>
+              </form>
+            </details>
+            <div class="set"><span>Üyelik başlangıcı</span><b data-since></b></div>
+            <div class="set"><span>Oturumlar</span><b data-usage></b></div>
+            <div class="set"><span>Kullanılan alan</span><b data-space></b><meter value="0" high="0.8" aria-label="Kullanılan alan"></meter></div>
+          </section>
+          <section data-tab="guvenlik" hidden>
+            <h2>Güvenlik</h2>
+            <details class="set">
+              <summary><span>Parola</span><b aria-hidden="true">••••••••</b><i>Değiştir</i></summary>
+              <form data-action="password" data-done="Parola değişti. Diğer cihazlardaki girişler kapatıldı.">
+                <div class="field">
+                  <label for="old">Mevcut parola</label>
+                  <div class="secret">
+                    <input id="old" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+                    <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="new">Yeni parola</label>
+                  <div class="secret">
+                    <input id="new" name="newPassword" type="password" autocomplete="new-password" required maxlength="200" minlength="8" aria-describedby="new-hint" />
+                    <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
+                  </div>
+                  <small id="new-hint" data-length>En az 8 karakter</small>
+                </div>
+                <p class="form-message" role="alert"></p>
+                <button class="button" type="submit" data-busy="Değiştiriliyor">Parolayı değiştir</button>
+              </form>
+            </details>
+            <div class="set">
+              <span>Açık girişler</span><b data-logins></b>
+              <form data-action="others" data-done="Diğer girişler kapatıldı." hidden>
+                <button class="button plain" type="submit">Diğerlerinden çık</button>
+                <p class="form-message" role="alert"></p>
+              </form>
+            </div>
+            <div class="set">
+              <span>Bu tarayıcı</span><b>Giriş açık</b>
+              <form data-action="logout" data-then="/">
+                <button class="button plain" type="submit">Çıkış yap</button>
+                <p class="form-message" role="alert"></p>
+              </form>
+            </div>
+          </section>
+          <section data-tab="sil" hidden>
+            <h2>Hesabı sil</h2>
+            <p>Hesabın, bütün oturumların, işlem görüntülerin ve şablonların hemen silinir. Geri alınamaz.</p>
+            <form data-action="delete" data-then="/">
+              <div class="field">
+                <label for="confirm">Mevcut parola</label>
+                <div class="secret">
+                    <input id="confirm" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+                    <button type="button" data-reveal aria-label="Parolayı göster">Göster</button>
+                  </div>
+              </div>
+              <p class="form-message" role="alert"></p>
+              <button class="button sell" type="submit" data-busy="Siliniyor">Hesabı kalıcı olarak sil</button>
+            </form>
+          </section>
+        </div>
       </main>
   </body>
 </html>
