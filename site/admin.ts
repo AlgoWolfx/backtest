@@ -1,4 +1,4 @@
-// Yönetim sayfası: parola doğrulanınca üye listesini gösterir (/api/admin). Hiçbir şeyi değiştirmez.
+// Yönetim sayfası: yönetici parolası ve uygulama kodu doğrulanınca üye listesini gösterir (/api/admin). Hiçbir şeyi değiştirmez.
 
 interface Member {
   email: string;
@@ -27,7 +27,9 @@ const daysAgo = (t: number) => relative.format(Math.round((midnight(t) - midnigh
 
 const el = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
 
-function show({ members, feedback, diskFree }: { members: Member[]; feedback: Message[]; diskFree: number }) {
+function show({ members, feedback, diskFree, lastLogin }: { members: Member[]; feedback: Message[]; diskFree: number; lastLogin: number }) {
+  document.querySelector('h1')!.textContent = 'Üyeler';
+  document.querySelector('h1')!.after(el('p', lastLogin ? `Buraya bir önceki giriş: ${date.format(lastLogin)}. Sen değilsen parolayı yenile.` : 'Buraya ilk giriş.'));
   const recent = (key: 'createdAt' | 'lastSeen') => num(members.filter((m) => m[key] > Date.now() - 7 * DAY).length);
   const totals = document.querySelector<HTMLElement>('.totals')!;
   for (const [label, value] of [
@@ -70,19 +72,19 @@ function show({ members, feedback, diskFree }: { members: Member[]; feedback: Me
 
 const form = document.querySelector('form')!;
 const message = form.querySelector('.form-message')!;
-const input = form.querySelector('input')!;
+const input = form.querySelector<HTMLInputElement>('#password')!;
+const code = form.querySelector<HTMLInputElement>('#code')!;
 const button = form.querySelector('button')!;
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   message.textContent = '';
   button.disabled = true;
   try {
-    const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input.value }) });
-    if (r.status === 401) return location.assign('/giris');
+    const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input.value, code: code.value }) });
     const body = await r.json();
     if (!r.ok) {
       message.textContent = body.error;
-      return input.select();
+      return code.select();
     }
     form.reset();
     form.hidden = true;

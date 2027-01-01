@@ -38,6 +38,7 @@ const limits = {
   loginIp: limiter(50, 15 * 60_000),
   register: limiter(10, 60 * 60_000), // IP başına
   feedback: limiter(10, 60 * 60_000), // üye başına
+  admin: limiter(5, 15 * 60_000), // IP başına
 };
 /** Hesap modundaki sayfalar. Yerelde her adres doğrudan paneli açar. */
 const PAGES = { '/': '/site/index.html', '/giris': '/site/giris.html', '/kayit': '/site/kayit.html', '/hesap': '/site/hesap.html', '/gizlilik': '/site/gizlilik.html', '/kosullar': '/site/kosullar.html', '/rehber': '/site/rehber.html', '/panel': '/index.html' };
@@ -303,21 +304,25 @@ async function handleApi(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   let sessionsDir = SESSIONS_DIR;
   const user = accounts?.userFor(readToken(req)) ?? null;
-  if (parts[1] === 'me' && req.method === 'GET') return sendJson(res, 200, { accounts: !!accounts, user: user && { email: user.email, ...(accounts.isAdmin(user.id) && { admin: true }) } });
+  if (parts[1] === 'me' && req.method === 'GET') return sendJson(res, 200, { accounts: !!accounts, user: user && { email: user.email } });
   if (accounts) {
     // Başka sitelerden gelen yazma istekleri reddedilir (SameSite çereze ek güvence).
     const site = req.headers['sec-fetch-site'];
     if (req.method !== 'GET' && site && site !== 'same-origin') return sendJson(res, 403, { error: 'İzin yok' });
     if (parts[1] === 'auth') return handleAccount(req, res, parts[2], user);
+    // Çerez verilmez: liste her açılışta parola ve kod ister, çalınacak bir yönetici oturumu yoktur.
+    if (parts[1] === 'admin') {
+      if (!accounts.hasAdmin() || req.method !== 'POST') return sendJson(res, 404, { error: 'Bulunamadı' });
+      limits.admin.take(clientIp(req));
+      const { password, code } = parseJson(await readBody(req, 10_000));
+      const lastLogin = await accounts.adminLogin(password, code);
+      limits.admin.clear(clientIp(req));
+      return sendJson(res, 200, { lastLogin, ...(await listMembers()) });
+    }
     if (!user) return sendJson(res, 401, { error: 'Giriş yap.' });
     if (parts[1] === 'account' && req.method === 'GET') {
       const { lastSave: _, ...usage } = await usageOf(user.id);
       return sendJson(res, 200, { ...accounts.profile(user.id), ...usage, maxBytes: QUOTA.bytes });
-    }
-    if (parts[1] === 'admin') {
-      if (!accounts.isAdmin(user.id) || req.method !== 'POST') return sendJson(res, 404, { error: 'Bulunamadı' });
-      await confirmPassword(user, parseJson(await readBody(req, 10_000)).password);
-      return sendJson(res, 200, await listMembers());
     }
     if (parts[1] === 'templates') return handleTemplates(req, res, parts[2], user);
     sessionsDir = path.join(USERS_DIR, user.id);
@@ -480,13 +485,13 @@ function send(req, res, headers, text) {
 /** Hesap modunda adresi sayfaya çevirir; giriş gerekiyorsa (ya da gerekmiyorsa) yönlendirir ve null döner. */
 function routePage(req, res, pathname) {
   const user = accounts.userFor(readToken(req));
-  const to = !user && ['/panel', '/hesap', '/admin'].includes(pathname) ? '/giris' : user && ['/giris', '/kayit'].includes(pathname) ? '/panel' : null;
+  const to = !user && ['/panel', '/hesap'].includes(pathname) ? '/giris' : user && ['/giris', '/kayit'].includes(pathname) ? '/panel' : null;
   if (to) {
     res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' });
     res.end();
     return null;
   }
-  if (pathname === '/admin' && accounts.isAdmin(user.id)) return '/site/admin.html'; // yetkisi olmayana 404
+  if (pathname === '/admin' && accounts.hasAdmin()) return '/site/admin.html'; // yönetim girişi kurulmamışsa 404
   return PAGES[pathname] ?? pathname;
 }
 

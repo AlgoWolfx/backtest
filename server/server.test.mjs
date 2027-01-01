@@ -4,6 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { appCode } from './accounts.mjs';
 
 const running = [];
 async function start(env) {
@@ -38,6 +39,12 @@ afterAll(async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+const makeAdmin = (dir, ...args) => {
+  const r = spawnSync(process.execPath, ['server/make-admin.mjs', ...args], { env: { ...process.env, BACKTEST_DATA_DIR: dir }, encoding: 'utf8' });
+  return { status: r.status, password: /Parola: +(\S+)/.exec(r.stdout)?.[1], secret: /anahtarı: +([A-Z2-7 ]+)/.exec(r.stdout)?.[1].replaceAll(' ', '') };
+};
+const step = (d = 0) => Math.floor(Date.now() / 30_000) + d;
 
 const session = (id, extra = {}) => ({ id, name: id, updatedAt: 1, initialBalance: 1000, trades: [], ...extra });
 
@@ -142,14 +149,14 @@ describe('hesap modu', () => {
     expect((await post('/api/auth/feedback', naz, { text: 'a'.repeat(3001) })).status).toBe(400);
     expect((await post('/api/auth/feedback', naz, { text: ' <b>Grafik</b> dondu ' })).status).toBe(200);
     expect((await post('/api/admin', naz, { password: 'parola-naz' })).status).toBe(404);
-    spawnSync(process.execPath, ['server/make-admin.mjs', 'veli@ornek.com'], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir } });
-    const read = async () => (await post('/api/admin', veli, { password: 'parola-veli' })).json.feedback;
-    expect(await read()).toMatchObject([{ email: 'naz@ornek.com', text: '<b>Grafik</b> dondu', browser: 'Deneme/1' }]);
+    const { password, secret } = makeAdmin(s.dir);
+    const read = async (d) => (await post('/api/admin', null, { password, code: appCode(secret, step(d)) })).json.feedback;
+    expect(await read(0)).toMatchObject([{ email: 'naz@ornek.com', text: '<b>Grafik</b> dondu', browser: 'Deneme/1' }]);
     for (let i = 0; i < 10; i++) await post('/api/auth/feedback', naz, { text: 'yine' });
     expect((await post('/api/auth/feedback', naz, { text: 'yine' })).status).toBe(429);
     await post('/api/auth/delete', naz, { password: 'parola-naz' });
-    expect(await read()).toEqual([]);
-    spawnSync(process.execPath, ['server/make-admin.mjs', 'veli@ornek.com', '--kaldir'], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir } });
+    expect(await read(1)).toEqual([]);
+    makeAdmin(s.dir, '--kaldir');
   });
 
   it('robots ve site haritası sitenin kendi adresini taşır', async () => {
@@ -190,36 +197,49 @@ describe('hesap modu', () => {
     expect((await s.call('POST', '/api/auth/delete', { cookie: veli2, body: { password: 'parola-veli' } })).status).toBe(200);
   });
 
-  it('üye listesini yalnızca yönetici, parolasıyla görür', async () => {
-    const password = 'parola-boss';
-    const boss = (await s.call('POST', '/api/auth/register', { body: { email: 'yonetici@ornek.com', password } })).cookie;
-    const page = async (cookie) => (await s.call('GET', '/admin', { cookie })).status;
-    const list = (cookie, body = { password }, headers) => s.call('POST', '/api/admin', { cookie, body, headers });
-    const admin = (...args) => spawnSync(process.execPath, ['server/make-admin.mjs', 'yonetici@ornek.com', ...args], { env: { ...process.env, BACKTEST_DATA_DIR: s.dir }, encoding: 'utf8' }).status;
-    expect([(await list()).status, (await list(boss)).status, await page(boss)]).toEqual([401, 404, 404]);
-    expect((await s.call('GET', '/admin')).headers.get('location')).toBe('/giris');
-    expect(admin()).toBe(0);
+  it('uygulama kodu RFC 6238 örneğini tutar', () => {
+    const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; // "12345678901234567890"
+    expect([59, 1111111109, 20000000000].map((t) => appCode(secret, Math.floor(t / 30)))).toEqual(['287082', '081804', '353130']);
+  });
+
+  it('üye listesi üyelikten ayrı parola ve telefon kodu ister', async () => {
+    const ip = (n) => ({ 'cf-connecting-ip': `10.1.0.${n}` });
+    const boss = (await s.call('POST', '/api/auth/register', { body: { email: 'yonetici@ornek.com', password: 'parola-boss' } })).cookie;
     await s.call('PUT', '/api/sessions/y1', { cookie: boss, body: session('y1', { trades: [{ status: 'closed', pnl: 5 }, { status: 'open' }] }) });
-    expect((await s.call('GET', '/api/me', { cookie: boss })).json.user).toEqual({ email: 'yonetici@ornek.com', admin: true });
-    expect((await s.call('GET', '/api/me', { cookie: ali })).json.user).toEqual({ email: 'ali@ornek.com' });
-    const ok = await list(boss);
-    expect(ok.headers.get('cache-control')).toBe('no-store');
-    const { members, diskFree } = ok.json;
-    expect(members[0]).toMatchObject({ email: 'yonetici@ornek.com', sessions: 1, trades: 1 });
-    expect(members[0].bytes).toBeGreaterThan(50);
-    expect(Math.abs(Date.now() - members[0].lastSeen)).toBeLessThan(60_000);
-    expect(JSON.stringify(members)).not.toMatch(/password|parola|"id"/);
-    expect(diskFree).toBeGreaterThan(0);
-    // Çerez tek başına yetmez: parolasız, yanlış parolayla ya da başka siteden liste gelmez.
-    expect((await s.call('GET', '/api/admin', { cookie: boss })).status).toBe(404);
-    expect([(await list(boss, {})).status, (await list(boss, { password: 'yanlis-parola' })).status]).toEqual([403, 403]);
-    expect((await list(boss, { password }, { 'sec-fetch-site': 'cross-site' })).status).toBe(403);
-    expect((await list(ali)).status).toBe(404);
-    // Parola denemesi sınırlı: sınır dolunca doğru parola da beklemek zorunda.
-    for (let i = 0; i < 8; i++) await list(boss, { password: 'yanlis-parola' });
-    expect((await list(boss)).status).toBe(429);
-    expect(admin('--kaldir')).toBe(0);
-    expect([(await list(boss)).status, await page(boss)]).toEqual([404, 404]);
+    const page = async () => (await s.call('GET', '/admin')).status;
+    const list = (body, n, headers) => s.call('POST', '/api/admin', { body, headers: { ...ip(n), ...headers } });
+    // Kurulmadan önce böyle bir sayfa yok; üye hesabına yetki verilemez.
+    expect([(await list({ password: 'parola-boss' }, 1)).status, await page(), makeAdmin(s.dir, 'yonetici@ornek.com').status]).toEqual([404, 404, 1]);
+    const { password, secret } = makeAdmin(s.dir);
+    const code = (d = 0) => appCode(secret, step(d));
+    expect(password.length).toBe(20);
+    expect(await page()).toBe(200);
+    expect((await s.call('GET', '/api/me', { cookie: boss })).json.user).toEqual({ email: 'yonetici@ornek.com' });
+    // İkisinden biri eksik ya da yanlışsa aynı yanıt
+    const bad = [{}, { password }, { code: code() }, { password, code: '000000x' }, { password: 'parola-boss', code: code() }];
+    const replies = [];
+    for (const x of bad) replies.push(await list(x, 2));
+    expect(new Set(replies.map((r) => `${r.status} ${r.json.error}`)).size).toBe(1);
+    expect(replies[0].status).toBe(403);
+    expect((await list({ password, code: code() }, 2)).status).toBe(429); // 5 denemeden sonra doğrusu da bekler
+    expect((await list({ password, code: code() }, 3, { 'sec-fetch-site': 'cross-site' })).status).toBe(403);
+    expect((await list({ password, code: code(-5) }, 3)).status).toBe(403); // eski kod
+
+    const used = code();
+    const ok = await list({ password, code: `${used.slice(0, 3)} ${used.slice(3)}` }, 4);
+    expect([ok.status, ok.cookie, ok.headers.get('cache-control'), ok.json.lastLogin]).toEqual([200, undefined, 'no-store', 0]);
+    expect(ok.json.members[0]).toMatchObject({ email: 'yonetici@ornek.com', sessions: 1, trades: 1 });
+    expect(ok.json.members[0].bytes).toBeGreaterThan(50);
+    expect(Math.abs(Date.now() - ok.json.members[0].lastSeen)).toBeLessThan(60_000);
+    expect(JSON.stringify(ok.json.members)).not.toMatch(/password|parola|"id"/);
+    expect(ok.json.diskFree).toBeGreaterThan(0);
+    expect((await list({ password, code: used }, 5)).status).toBe(403); // görülen kod ikinci kez geçmez
+    expect((await list({ password, code: code(1) }, 5)).json.lastLogin).toBeGreaterThan(Date.now() - 90_000);
+
+    expect(makeAdmin(s.dir).password).not.toBe(password); // yenilenince eskisi ölür
+    expect((await list({ password, code: code(1) }, 6)).status).toBe(403);
+    makeAdmin(s.dir, '--kaldir');
+    expect(await page()).toBe(404);
   });
 
   it('büyük gövde reddedilir', async () => {

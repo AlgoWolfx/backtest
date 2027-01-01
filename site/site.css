@@ -995,6 +995,10 @@ details.set form {
 .admin h1 {
   font-size: clamp(1.9rem, 3vw, 2.5rem);
 }
+.admin h1 + p {
+  margin: 0.75rem 0 0;
+  color: var(--soft);
+}
 .admin form {
   display: grid;
   gap: 1rem;
