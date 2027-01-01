@@ -283,7 +283,7 @@ alınır (üstünde sembol, zaman dilimi, NY saati, giriş/SL/TP veya sonuç yaz
 
 Görüntü yalnızca işlemin sembolü grafikte açıkken alınabilir. Oturum silinince görüntüleri de silinir.
 
-Oturumlar `data/sessions/` altında JSON olarak otomatik kaydedilir. İşlem geçmişi CSV olarak indirilebilir.
+Oturumlar `data/sessions/` altında JSON olarak otomatik kaydedilir. İşlem geçmişi Excel (.xlsx) olarak indirilebilir.
 
 ## Geliştirme
 

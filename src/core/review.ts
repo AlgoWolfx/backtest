@@ -1,24 +1,36 @@
 // İşlem sonrası değerlendirme: hata etiketleri ve Performans sayfası için toplamlar (saf fonksiyonlar).
 
-import { closedTrades, type BreakdownRow } from './stats';
+import { breakdown, closedTrades, type BreakdownRow } from './stats';
 import type { Trade } from './trading';
 
 /** Hızlı seçilen hata etiketleri (serbest metinle birlikte kullanılır). */
-export const MISTAKE_TAGS = [
-  'Erken giriş',
-  'Geç giriş',
-  'Setup yoktu / plansız',
-  'FOMO',
-  'İntikam işlemi',
-  'Karşı trend',
-  'Stop çok dar',
-  'Stop çok geniş',
-  'Stopu oynattım',
-  'Erken çıktım',
-  'Çok geç çıktım',
-  'Aşırı risk / lot',
-  'Haber / seans dışı',
+export const MISTAKE_GROUPS = [
+  { label: 'Giriş', tags: ['Erken giriş', 'Geç giriş', 'Setup yoktu / plansız', 'Karşı trend', 'Haber / seans dışı'] },
+  { label: 'Risk', tags: ['Stop çok dar', 'Stop çok geniş', 'Stopu oynattım', 'Aşırı risk / lot'] },
+  { label: 'Çıkış', tags: ['Erken çıktım', 'Çok geç çıktım'] },
+  { label: 'Psikoloji', tags: ['FOMO', 'İntikam işlemi'] },
+];
+export const MISTAKE_TAGS = MISTAKE_GROUPS.flatMap((g) => g.tags);
+
+/** "Gerçek hesapta bu işlemi sonuna kadar tutar mıydın?" */
+export const REAL_ANSWERS = [
+  { id: 'yes', label: 'Evet, tutardım' },
+  { id: 'early', label: 'Erken kapatırdım' },
+  { id: 'no', label: 'Hiç girmezdim' },
 ] as const;
+const NO_ANSWER = 'Cevaplanmadı';
+export const realLabel = (t: Trade) => REAL_ANSWERS.find((a) => a.id === t.review?.real)?.label;
+
+/** Kullanıcının daha önce eklediği kendi hata etiketleri. */
+export function ownTags(trades: Trade[]): string[] {
+  return [...new Set(trades.flatMap((t) => t.review?.mistakes ?? []))].filter((m) => m !== NO_MISTAKE && !MISTAKE_TAGS.includes(m));
+}
+
+/** Cevaba göre döküm: "tutardım" satırı, gerçekte alınabilecek sonuca en yakın olandır. Hiç cevap yoksa boş. */
+export function realBreakdown(trades: Trade[]): BreakdownRow[] {
+  const rows = breakdown(trades, (t) => realLabel(t) ?? NO_ANSWER, [...REAL_ANSWERS.map((a) => a.label), NO_ANSWER]);
+  return rows.some((r) => r.key !== NO_ANSWER) ? rows : [];
+}
 
 /** Hata yoksa seçilen etiket: işlem kurala uygundu. */
 export const NO_MISTAKE = 'Hata yok';
@@ -27,7 +39,7 @@ export const NO_MISTAKE = 'Hata yok';
 export function hasReview(t: Trade): boolean {
   const r = t.review;
   if (!r) return false;
-  return !!(r.reason.trim() || r.mistakeText.trim() || r.lesson.trim() || r.mistakes.length || r.rating);
+  return !!(r.real || r.reason.trim() || r.mistakeText.trim() || r.lesson.trim() || r.mistakes.length || r.rating);
 }
 
 /**

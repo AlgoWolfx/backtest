@@ -62,6 +62,8 @@ export class ChartController {
   /** Kullanıcı bu grafiği kaydırdı / yakınlaştırdı */
   onUserRange: (() => void) | null = null;
   private hovering = false;
+  /** Başka grafikteki imleç, kütüphanenin gösteremediği yerdeyse (son mumun sağı ya da ekran dışı) DrawingLayer çizer. */
+  ghost: { utc: number; price: number | null } | null = null;
   private removeUserWatch: (() => void) | null = null;
   private userUntil = 0;
   private quiet = false;
@@ -140,17 +142,21 @@ export class ChartController {
     window.addEventListener('pointerup', onUp);
     this.removeUserWatch = () => window.removeEventListener('pointerup', onUp);
     el.addEventListener('wheel', () => (this.userUntil = performance.now() + 400), { capture: true, passive: true });
-    el.addEventListener('mouseenter', () => (this.hovering = true));
+    el.addEventListener('mouseenter', () => {
+      this.hovering = true;
+      this.setGhost(null);
+    });
     el.addEventListener('mouseleave', () => {
       this.hovering = false;
       this.onCrosshair?.(null, null);
     });
     this.chart.subscribeCrosshairMove((p) => {
+      if (this.hovering) this.markNear(p.point?.x);
       if (!this.hovering || !this.agg || this.lastK < 0) return;
       if (p.logical == null || !p.point) return this.onCrosshair?.(null, null);
       const k = Math.round(p.logical) + this.winStart;
-      if (k < this.winStart || k > this.lastK) return this.onCrosshair?.(null, null);
-      this.onCrosshair?.(this.agg.utc[k], this.yToPrice(p.point.y));
+      if (k < this.winStart) return this.onCrosshair?.(null, null);
+      this.onCrosshair?.(this.logicalToTime(p.logical), this.yToPrice(p.point.y));
     });
   }
 
@@ -158,13 +164,36 @@ export class ChartController {
   showCrosshairAt(utc: number | null, price: number | null) {
     const agg = this.agg;
     if (utc == null || !agg || this.lastK < 0 || !this.d || this.hovering) {
-      if (!this.hovering) this.chart.clearCrosshairPosition();
+      if (!this.hovering) {
+        this.chart.clearCrosshairPosition();
+        this.setGhost(null);
+        this.markNear();
+      }
       return;
     }
-    // Bu grafiğin son mumundan sonraki zamanlarda imleç gösterilmez
-    if (utc >= agg.utc[this.lastK] + this.tfSeconds) return this.chart.clearCrosshairPosition();
-    const k = Math.min(this.lastK, Math.max(this.winStart, Math.floor(this.timeToLogical(utc)) + this.winStart));
+    const L = Math.floor(this.timeToLogical(utc));
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    // Kütüphane imleci yalnızca ekrandaki mumlara koyabilir; gerisini hayalet imleç gösterir
+    if (L > this.lastK - this.winStart || (r && (L < r.from || L > r.to))) {
+      this.chart.clearCrosshairPosition();
+      this.markNear();
+      return this.setGhost({ utc, price });
+    }
+    this.setGhost(null);
+    const k = Math.min(this.lastK, Math.max(this.winStart, L + this.winStart));
     this.chart.setCrosshairPosition(price ?? agg.c[k] / this.d.scale, agg.time[k] as Time, this.series);
+    this.markNear(this.logicalToX(L));
+  }
+
+  /** Saat etiketi Auto düğmelerinin altında kalmasın: imleç o köşeye gelince düğmeler çekilir (bkz. .scale-btns). */
+  private markNear(x?: number | null) {
+    this.el.parentElement?.toggleAttribute('data-near', x != null && x > this.chart.timeScale().width() - 180);
+  }
+
+  private setGhost(g: ChartController['ghost']) {
+    if (!g && !this.ghost) return;
+    this.ghost = g;
+    this.layer.requestUpdate();
   }
 
   /** Görünür mantıksal aralığı, yeniden yayın yapmadan ayarlar (senkron için). */

@@ -52,7 +52,7 @@ describe('hesap modu', () => {
   });
 
   it('girişsiz hiçbir veri verilmez, panel girişe yönlendirir', async () => {
-    for (const u of ['/api/sessions', '/api/sessions/s1', '/api/symbols', '/api/bars/EURUSD']) expect((await s.call('GET', u)).status).toBe(401);
+    for (const u of ['/api/trades', '/api/sessions', '/api/sessions/s1', '/api/symbols', '/api/bars/EURUSD']) expect((await s.call('GET', u)).status).toBe(401);
     const r = await s.call('GET', '/panel');
     expect([r.status, r.headers.get('location')]).toEqual([302, '/giris']);
     expect((await s.call('GET', '/kayit', { cookie: ali })).headers.get('location')).toBe('/panel');
@@ -224,6 +224,20 @@ describe('hesap modu', () => {
 
   it('büyük gövde reddedilir', async () => {
     expect((await s.call('PUT', '/api/sessions/buyuk', { cookie: ali, body: session('buyuk', { x: 'a'.repeat(5_100_000) }) })).status).toBe(413);
+  });
+});
+
+describe('işlem kaydı', () => {
+  it('yalnızca üyenin kendi kapanmış işlemleri, son oturum önce', async () => {
+    const s = await start({ BACKTEST_ACCOUNTS: '1' });
+    const reg = async (email) => (await s.call('POST', '/api/auth/register', { body: { email, password: 'parola-deneme' } })).cookie;
+    const [a, b] = [await reg('a@ornek.com'), await reg('b@ornek.com')];
+    const closed = { id: 't1', status: 'closed', pnl: 5, review: { real: 'yes' } };
+    await s.call('PUT', '/api/sessions/k1', { cookie: a, body: session('k1', { updatedAt: 1, trades: [closed, { status: 'open' }] }) });
+    await s.call('PUT', '/api/sessions/k2', { cookie: a, body: session('k2', { updatedAt: 2, trades: [closed] }) });
+    await s.call('PUT', '/api/sessions/k3', { cookie: a, body: session('k3', { updatedAt: 3 }) });
+    expect((await s.call('GET', '/api/trades', { cookie: a })).json).toEqual(['k2', 'k1'].map((id) => ({ id, name: id, initialBalance: 1000, trades: [closed] })));
+    expect((await s.call('GET', '/api/trades', { cookie: b })).json).toEqual([]);
   });
 });
 

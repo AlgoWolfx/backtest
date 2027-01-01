@@ -102,7 +102,7 @@ export function SessionTable({ rows }: { rows: SessionSummary[] }) {
                   aria-label={`${s.name} oturumunu sil`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (window.confirm(`"${s.name}" oturumu silinsin mi?`)) deleteSession(s.id);
+                    if (window.confirm(`"${s.name}" oturumu silinsin mi?${st.trades ? ` İçindeki ${st.trades} işlemin kaydı ve notları da silinir.` : ''}`)) deleteSession(s.id);
                   }}
                 >
                   <Icons.trash />
