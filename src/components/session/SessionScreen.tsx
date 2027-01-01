@@ -6,6 +6,7 @@ import { fmtMoney, fmtNy, fmtR } from '../../lib/format';
 import { LastSession } from './LastSession';
 import { NewSession } from './NewSession';
 import { SessionTable, signCls } from './SessionTable';
+import { TradeRecord } from './TradeRecord';
 import { Icons } from '../common/icons';
 import { accountMenu, type Member } from '../../../site/account-menu';
 
@@ -32,7 +33,7 @@ export function SessionScreen() {
   const sessions = useStore((s) => s.sessions);
   const symbols = useStore((s) => s.symbols);
   const user = useStore((s) => s.user);
-  const [mode, setMode] = useState<'last' | 'new'>('last');
+  const [mode, setMode] = useState<'last' | 'new' | 'record'>(location.hash === '#kayit' ? 'record' : 'last'); // #kayit: hesap sayfasındaki bağlantı
   const setup = mode === 'new' || !sessions.length;
 
   const totals = overall(sessions);
@@ -45,11 +46,14 @@ export function SessionScreen() {
           <b>GXREPLAY</b>
           {sessions.length > 0 && (
             <div className="segment" role="group" aria-label="Görünüm">
-              <button aria-pressed={!setup} onClick={() => setMode('last')}>
+              <button aria-pressed={!setup && mode === 'last'} onClick={() => setMode('last')}>
                 Kaldığın yer
               </button>
               <button aria-pressed={setup} onClick={() => setMode('new')}>
                 Yeni oturum
+              </button>
+              <button aria-pressed={mode === 'record'} onClick={() => setMode('record')}>
+                İşlem kaydı
               </button>
             </div>
           )}
@@ -65,7 +69,8 @@ export function SessionScreen() {
             </p>
           </header>
         )}
-        {!setup && <LastSession s={sessions[0]} />}
+        {!setup && mode === 'record' && <TradeRecord />}
+        {!setup && mode === 'last' && <LastSession s={sessions[0]} />}
         <NewSession active={setup} />
 
         {sessions.length > 0 && (

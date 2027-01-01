@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clampOffset } from '../lib/useWindow';
-import { hasReview, mistakeBreakdown, MISTAKE_TAGS, NO_MISTAKE, reviewSummary } from './review';
+import { hasReview, mistakeBreakdown, MISTAKE_TAGS, NO_MISTAKE, ownTags, realBreakdown, reviewSummary } from './review';
 import type { Trade, TradeReview } from './trading';
 
 const rv = (p: Partial<TradeReview> = {}): TradeReview => ({ reason: '', mistakes: [], mistakeText: '', lesson: '', reviewedAt: 1, ...p });
@@ -42,7 +42,24 @@ describe('mistakeBreakdown', () => {
   });
   it('etiket listesi tekrarsız ve "Hata yok" içermez', () => {
     expect(new Set(MISTAKE_TAGS).size).toBe(MISTAKE_TAGS.length);
-    expect(MISTAKE_TAGS as readonly string[]).not.toContain(NO_MISTAKE);
+    expect(MISTAKE_TAGS).not.toContain(NO_MISTAKE);
+  });
+});
+
+describe('gerçekte tutar mıydın', () => {
+  const trades = [
+    tr('t1', 200, 2, rv({ real: 'early' })),
+    tr('t2', -100, -1, rv({ real: 'yes' })),
+    tr('t3', 300, 3, rv({ real: 'yes', mistakes: ['Telefondan baktım', 'FOMO'] })),
+    tr('t4', 50, 0.5),
+  ];
+  it('cevaba göre ayırır, cevapsızları saklamaz', () => {
+    expect(realBreakdown(trades).map((r) => [r.key, r.trades, r.totalR])).toEqual([['Evet, tutardım', 2, 2], ['Erken kapatırdım', 1, 2], ['Cevaplanmadı', 1, 0.5]]);
+    expect(realBreakdown([trades[3]])).toEqual([]);
+  });
+  it('tek başına cevap da değerlendirmedir; kendi etiketi sonraki işlemde de çıkar', () => {
+    expect(hasReview(trades[0])).toBe(true);
+    expect(ownTags(trades)).toEqual(['Telefondan baktım']);
   });
 });
 

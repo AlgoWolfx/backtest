@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getSymbol } from '../../../shared/symbols.js';
-import { hasReview, mistakeBreakdown, NO_MISTAKE, reviewSummary } from '../../core/review';
+import { hasReview, mistakeBreakdown, NO_MISTAKE, realBreakdown, realLabel, reviewSummary } from '../../core/review';
 import { breakdown, computeStats, sessionOf, SESSIONS, weekdayOf, WEEKDAYS, closedTrades, type BreakdownRow, type EquityPoint } from '../../core/stats';
 import { chronologyIssue, entryTime, EXECUTION_MODEL, type Trade } from '../../core/trading';
 import { ACCOUNT_GROUPS, presetOf, type Account } from '../../core/account';
 import { describeRules } from '../session/SessionScreen';
 import { flagLabel, fmtMoney, fmtNy, fmtPrice, fmtR, reasonLabel } from '../../lib/format';
-import { saveText } from '../../lib/csv';
-import { tradesCsv } from '../../lib/tradesCsv';
+import { downloadTrades } from '../../lib/tradesXlsx';
 import { shotUrl } from '../../lib/shots';
 import { editReview, setTradeNote, useStore } from '../../store';
 import { Icons } from '../common/icons';
@@ -35,6 +34,7 @@ export function PerformancePage() {
   const trades = session.trades;
   const journal = [...closedTrades(trades)].reverse();
   const mistakes = mistakeBreakdown(trades);
+  const real = realBreakdown(trades);
   const rs = reviewSummary(trades);
   const balanceAfter = new Map(stats.equity.map((p, i) => [journal[journal.length - 1 - i]?.id, p.balance]));
 
@@ -83,6 +83,7 @@ export function PerformancePage() {
             <BreakdownTable title="Yön" rows={breakdown(trades, (t) => (t.side === 'long' ? 'Long' : 'Short'), ['Long', 'Short'])} />
             <BreakdownTable title="Giriş seansı (NY saati)" rows={breakdown(trades, (t) => sessionOf(entryTime(t)), SESSIONS)} />
             <BreakdownTable title="Gün (NY)" rows={breakdown(trades, (t) => weekdayOf(entryTime(t)), WEEKDAYS)} />
+            {real.length > 0 && <BreakdownTable title="Gerçekte tutar mıydın?" rows={real} />}
             {mistakes.length > 0 && <BreakdownTable title="Hatalar (kendi değerlendirmen)" rows={mistakes} />}
           </section>
           {rs.closed > 0 && (
@@ -95,8 +96,8 @@ export function PerformancePage() {
           <section className="card">
             <div className="journal-head">
               <h2>İşlem günlüğü</h2>
-              <button className="btn" onClick={() => saveText(`${session.name.replace(/[^\p{L}\d_-]+/gu, '_')}_islemler.csv`, tradesCsv(trades))}>
-                Excel için indir (CSV)
+              <button className="btn" onClick={() => downloadTrades(session.name, [session])}>
+                Excel indir
               </button>
             </div>
             <div className="journal">
@@ -183,7 +184,7 @@ function fmtHold(min: number) {
   return `${(min / 60 / 24).toFixed(1)} gün`;
 }
 
-function Tile({ label, value, sub, tone, hero }: { label: string; value: string; sub?: string; tone?: 'pos' | 'neg'; hero?: boolean }) {
+export function Tile({ label, value, sub, tone, hero }: { label: string; value: string; sub?: string; tone?: 'pos' | 'neg'; hero?: boolean }) {
   return (
     <div className={`tile ${hero ? 'hero' : ''}`}>
       <span className="tile-label">{label}</span>
@@ -193,7 +194,7 @@ function Tile({ label, value, sub, tone, hero }: { label: string; value: string;
   );
 }
 
-function BreakdownTable({ title, rows }: { title: string; rows: BreakdownRow[] }) {
+export function BreakdownTable({ title, rows }: { title: string; rows: BreakdownRow[] }) {
   return (
     <div className="card">
       <h2>{title}</h2>
@@ -229,6 +230,12 @@ function ReviewBlock({ t }: { t: Trade }) {
   return (
     <div className="rv-block">
       {r.rating ? <span className="warn">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span> : null}
+      {r.real && (
+        <div>
+          <b>Gerçekte:</b> {realLabel(t)}
+          {r.realNote && `: ${r.realNote}`}
+        </div>
+      )}
       {r.reason && (
         <div>
           <b>Giriş nedeni:</b> {r.reason}

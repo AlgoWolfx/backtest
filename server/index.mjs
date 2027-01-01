@@ -176,6 +176,21 @@ async function listSessions(dir) {
   return list.map((s, i) => (i ? { ...s, preview: undefined } : s)); // grafik yalnızca son oturumda gösterilir
 }
 
+/** İşlem kaydı: bütün oturumların kapanmış işlemleri, son kaydedilen oturum önce. */
+async function listTrades(dir) {
+  const logs = [];
+  for (const s of await listSessions(dir)) {
+    if (!s.stats.trades) continue;
+    try {
+      const { trades } = JSON.parse(await fs.promises.readFile(path.join(dir, `${s.id}.json`), 'utf8'));
+      logs.push({ id: s.id, name: s.name, initialBalance: s.initialBalance, trades: trades.filter((t) => t?.status === 'closed') });
+    } catch {
+      /* bu arada silinmiş ya da bozuk */
+    }
+  }
+  return logs;
+}
+
 /** Üyenin oturumları ve kullandığı alan (sayılar). */
 async function usageOf(userId) {
   const dir = path.join(USERS_DIR, userId);
@@ -311,6 +326,7 @@ async function handleApi(req, res, url) {
   const checkSpace = (extra) => {
     if (accounts && dirSize(sessionsDir) + extra > QUOTA.bytes) throw new HttpError(413, 'Hesabınızın depolama alanı doldu. Eski oturumlardan bazılarını silin.');
   };
+  if (parts[1] === 'trades' && req.method === 'GET') return sendJson(res, 200, await listTrades(sessionsDir));
   if (parts[1] === 'symbols' && req.method === 'GET') return sendJson(res, 200, listSymbols());
 
   if (parts[1] === 'bars' && req.method === 'GET') {

@@ -54,7 +54,7 @@ Market, limit ve stop emri ver. Stopu ve hedefi gir ya da grafikte tıkla, lot s
 
 ### Her işlemin kaydı
 
-Giriş ve çıkışın görüntüsü günlüğe kendiliğinden eklenir. Kazanma oranı, toplam R, düşüş, seans ve güne göre sonuçlar tek sayfada. İşlemlerini Excel için CSV olarak indirebilirsin.
+Giriş ve çıkışın görüntüsü günlüğe kendiliğinden eklenir. Kazanma oranı, toplam R, düşüş, seans ve güne göre sonuçlar tek sayfada. Her işlemden sonra "gerçek hesapta da tutar mıydın?" sorusu, hataların ve notların kaydedilir. Bütün işlemlerini Excel dosyası olarak indirebilirsin.
 
 ![Performans sayfası: net kâr, kazanma oranı, toplam R ve düşüş](gorseller/kaynak/sonuc.webp)
 

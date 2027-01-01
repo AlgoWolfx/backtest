@@ -1,9 +1,9 @@
-// İşlem kapanınca açılan değerlendirme penceresi: neden girdim, hatalarım, ders, kalite puanı.
+// İşlem kapanınca açılan değerlendirme penceresi: gerçekte tutar mıydım, neden girdim, hatalarım, ders, kalite puanı.
 // Taşınabilir ve küçültülebilir; "Atla" ile kapatılırsa Performans > işlem günlüğünden sonradan doldurulabilir.
 
 import { useEffect, useState } from 'react';
 import { getSymbol } from '../../../shared/symbols.js';
-import { MISTAKE_TAGS, NO_MISTAKE } from '../../core/review';
+import { MISTAKE_GROUPS, NO_MISTAKE, ownTags, REAL_ANSWERS } from '../../core/review';
 import type { Trade } from '../../core/trading';
 import { fmtMoney, fmtNy, fmtPrice, fmtR, reasonLabel } from '../../lib/format';
 import { saveReview, skipReview, useStore } from '../../store';
@@ -25,15 +25,21 @@ export function TradeReviewModal() {
 function ReviewForm({ trade: t, waiting }: { trade: Trade; waiting: number }) {
   const win = useWindow('review');
   const prev = t.review;
+  const own = useStore((s) => s.session?.trades);
+  const [real, setReal] = useState(prev?.real);
+  const [realNote, setRealNote] = useState(prev?.realNote ?? '');
+  const [newTag, setNewTag] = useState('');
   const [reason, setReason] = useState(prev?.reason ?? '');
   const [mistakes, setMistakes] = useState<string[]>(prev?.mistakes ?? []);
   const [mistakeText, setMistakeText] = useState(prev?.mistakeText ?? '');
   const [lesson, setLesson] = useState(prev?.lesson ?? '');
   const [rating, setRating] = useState<number | undefined>(prev?.rating);
   const spec = getSymbol(t.symbol);
-  const empty = !reason.trim() && !mistakes.length && !mistakeText.trim() && !lesson.trim() && !rating;
+  const ownList = [...new Set([...ownTags(own ?? []), ...mistakes.filter((m) => m !== NO_MISTAKE && !MISTAKE_GROUPS.some((g) => g.tags.includes(m)))])];
+  const tags = [...new Set(newTag.trim() ? [...mistakes.filter((m) => m !== NO_MISTAKE), newTag.trim()] : mistakes)];
+  const empty = !real && !reason.trim() && !tags.length && !mistakeText.trim() && !lesson.trim() && !rating;
 
-  const save = () => saveReview(t.id, { reason: reason.trim(), mistakes, mistakeText: mistakeText.trim(), lesson: lesson.trim(), rating });
+  const save = () => saveReview(t.id, { real, realNote: real && real !== 'yes' ? realNote.trim() : '', reason: reason.trim(), mistakes: tags, mistakeText: mistakeText.trim(), lesson: lesson.trim(), rating });
   const skip = () => skipReview(t.id);
   const toggle = (tag: string) =>
     setMistakes((m) => {
@@ -41,18 +47,29 @@ function ReviewForm({ trade: t, waiting }: { trade: Trade; waiting: number }) {
       // "Hata yok" ile hata etiketleri birlikte seçilemez
       return tag === NO_MISTAKE ? [NO_MISTAKE] : [...m.filter((x) => x !== NO_MISTAKE), tag];
     });
+  const addTag = () => {
+    const tag = newTag.trim();
+    if (tag && !mistakes.includes(tag)) toggle(tag);
+    setNewTag('');
+  };
+
+  // Odak pencerede, düğmede değil: oynatmayı durdurmak için basılan boşluk tuşu yanlışlıkla cevap vermesin
+  useEffect(() => win.winRef.current?.focus(), []);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && empty) skip();
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save();
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !empty) save();
+      const answer = REAL_ANSWERS[Number(e.key) - 1];
+      if (answer && !win.min && !(e.target as HTMLElement).closest?.('input, textarea')) setReal(answer.id);
     };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    // capture: pencere, tuşların grafiğe gitmesini kendi içinde durdurur
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
   });
 
   const win$ = (
-    <div ref={win.winRef} style={win.style} className={`review ${win.min ? 'min' : ''}`} onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    <div ref={win.winRef} tabIndex={-1} style={win.style} className={`review ${win.min ? 'min' : ''}`} onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <div className="review-head" {...win.headProps}>
         <b>İşlem değerlendirmesi</b>
         {waiting > 0 && <span className="muted">+{waiting} bekliyor</span>}
@@ -78,23 +95,40 @@ function ReviewForm({ trade: t, waiting }: { trade: Trade; waiting: number }) {
       </div>
 
       <div className="review-body">
+        <div className="review-real" role="group" aria-labelledby="review-real">
+          <h2 id="review-real">Gerçek hesapta bu işlemi sonuna kadar tutar mıydın?</h2>
+          <div>
+            {REAL_ANSWERS.map((a, i) => (
+              <button key={a.id} aria-pressed={real === a.id} title={`Kısayol: ${i + 1}`} onClick={() => setReal(real === a.id ? undefined : a.id)}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+          {real && real !== 'yes' && (
+            <textarea aria-label="Açıklama" value={realNote} placeholder={real === 'early' ? 'Nerede kapatırdın, neden?' : 'Seni ne durdururdu?'} onChange={(e) => setRealNote(e.target.value)} />
+          )}
+        </div>
+
         <label className="review-field">
           <span>Neden bu işleme girdim?</span>
-          <textarea autoFocus value={reason} placeholder="Setup, bias, yapı, seviye… (ör. London sweep sonrası FVG retest)" onChange={(e) => setReason(e.target.value)} />
+          <textarea value={reason} placeholder="Setup, bias, yapı, seviye… (ör. London sweep sonrası FVG retest)" onChange={(e) => setReason(e.target.value)} />
         </label>
 
         <div className="review-field">
           <span>Hatalarım</span>
-          <div className="review-tags">
-            <button className={`chip ok ${mistakes.includes(NO_MISTAKE) ? 'on' : ''}`} onClick={() => toggle(NO_MISTAKE)}>
-              {NO_MISTAKE}
-            </button>
-            {MISTAKE_TAGS.map((tag) => (
-              <button key={tag} className={`chip ${mistakes.includes(tag) ? 'on' : ''}`} onClick={() => toggle(tag)}>
-                {tag}
-              </button>
-            ))}
-          </div>
+          {[{ label: '', tags: [NO_MISTAKE] }, ...MISTAKE_GROUPS, { label: 'Kendi', tags: ownList }].map((g) => (
+            <div key={g.label} className="review-tags">
+              <i>{g.label}</i>
+              <div>
+                {g.tags.map((tag) => (
+                  <button key={tag} className={`chip ${mistakes.includes(tag) ? 'on' : ''}`} onClick={() => toggle(tag)}>
+                    {tag}
+                  </button>
+                ))}
+                {g.label === 'Kendi' && <input value={newTag} maxLength={40} placeholder="Hata ekle, Enter" aria-label="Kendi hata etiketin" onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.ctrlKey && addTag()} onBlur={addTag} />}
+              </div>
+            </div>
+          ))}
           <textarea value={mistakeText} placeholder="Ne yanlış gitti? Planın neresinden saptım?" onChange={(e) => setMistakeText(e.target.value)} />
         </div>
 

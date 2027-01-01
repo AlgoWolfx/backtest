@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getSymbol } from '../../../shared/symbols.js';
 import { entryTime, liquidationPnl, openR, type Trade } from '../../core/trading';
 import { fmtMoney, fmtNyShort, fmtPrice, fmtR, reasonLabel } from '../../lib/format';
+import { downloadTrades } from '../../lib/tradesXlsx';
 import { closeTradeManual, exitPriceNow, setSymbol, stopToEntry, useStore } from '../../store';
 
 const RESULT_LABEL = { win: 'Win', loss: 'Loss', be: 'BE' } as const;
@@ -55,8 +56,8 @@ export function TradePanel() {
             Net <b className={net >= 0 ? 'pos' : 'neg'}>{fmtMoney(net, true)}</b>
           </span>
         </div>
-        <button className="btn small ghost" onClick={() => exportCsv(session.name, closed)} disabled={!closed.length}>
-          CSV indir
+        <button className="btn small ghost" onClick={() => downloadTrades(session.name, [session])} disabled={!closed.length}>
+          Excel indir
         </button>
       </div>
       <div className="panel-body">{tab === 'open' ? <OpenTable trades={active} /> : <HistoryTable trades={closed} />}</div>
@@ -191,40 +192,4 @@ function HistoryTable({ trades }: { trades: Trade[] }) {
       </tbody>
     </table>
   );
-}
-
-/** Serbest metin alanları virgül / satır sonu içerebilir: CSV'de tırnaklanır. */
-const q = (v?: string) => `"${(v ?? '').replace(/"/g, '""')}"`;
-
-function exportCsv(name: string, trades: Trade[]) {
-  const head = ['parite', 'yon', 'acilis_ny', 'kapanis_ny', 'lot', 'entry', 'sl', 'tp', 'cikis', 'neden', 'r', 'kz_usd', 'sonuc', 'komisyon_usd', 'brut_kz_usd', 'mum_ici_varsayim', 'kalite_1_5', 'giris_nedeni', 'hatalar', 'hata_notu', 'ders'];
-  const rows = [...trades].reverse().map((t) => [
-    t.symbol,
-    t.side,
-    t.openedAt ? fmtNyShort(entryTime(t)) : '',
-    t.closedAt ? fmtNyShort(t.closedAt) : '',
-    t.lots,
-    t.entry,
-    t.initialSl ?? '',
-    t.tp ?? '',
-    t.exit ?? '',
-    t.exitReason ?? '',
-    t.r != null ? t.r.toFixed(3) : '',
-    (t.pnl ?? 0).toFixed(2),
-    t.result ?? '',
-    (t.commission ?? 0).toFixed(2),
-    (t.grossPnl ?? t.pnl ?? 0).toFixed(2),
-    (t.flags ?? []).join('|'),
-    t.review?.rating ?? '',
-    q(t.review?.reason),
-    q(t.review?.mistakes.join('|')),
-    q(t.review?.mistakeText),
-    q(t.review?.lesson),
-  ]);
-  const csv = [head, ...rows].map((r) => r.join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = `${name.replace(/[^\w-]+/g, '_')}_islemler.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
 }

@@ -1861,6 +1861,19 @@ tbody tr:hover {
   height: 50px;
   border-top: 1px solid var(--border);
 }
+.record {
+  display: grid;
+  gap: 14px;
+}
+.record .st-head {
+  margin-bottom: 0;
+}
+.st .rec-text {
+  max-width: 220px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
 .st .st-name {
   width: 24%;
   max-width: 0;
@@ -2697,6 +2710,10 @@ tbody tr:hover {
   display: flex;
   gap: 2px;
 }
+/* Üstüne gelince yine görünür ve tıklanır */
+.chart-wrap[data-near] .scale-btns:not(:hover):not(:focus-within) {
+  opacity: 0;
+}
 .scale-btns button {
   height: 22px;
   min-width: 26px;
@@ -3123,7 +3140,8 @@ tbody tr:hover {
   pointer-events: none;
 }
 .review {
-  width: 560px;
+  outline: none;
+  width: 640px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
   display: flex;
@@ -3176,8 +3194,10 @@ tbody tr:hover {
   font-weight: 600;
   color: var(--muted);
 }
+.review-real textarea,
 .review-field textarea {
-  min-height: 58px;
+  height: 46px;
+  min-height: 46px;
   resize: vertical;
   padding: 8px 10px;
   font: inherit;
@@ -3186,14 +3206,68 @@ tbody tr:hover {
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+.review-real textarea:focus,
 .review-field textarea:focus {
   outline: none;
   border-color: var(--blue);
 }
 .review-tags {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: baseline;
+  gap: 6px;
+}
+.review-tags i:empty {
+  display: none;
+}
+.review-tags i:empty + div {
+  grid-column: 1 / -1;
+}
+.review-tags > div {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.review-tags i {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+}
+.review-tags input {
+  width: 150px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+.review-real h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.review-real > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.review-real button {
+  min-height: 40px;
+  padding: 4px 8px;
+  font-weight: 600;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.review-real button:hover {
+  background: var(--bg3);
+}
+.review-real button[aria-pressed='true'] {
+  color: #0c0d0f;
+  background: var(--text);
+  border-color: var(--text);
+}
+.review-real textarea {
+  width: 100%;
+  margin-top: 8px;
 }
 .review .chip {
   padding: 4px 10px;
@@ -3208,13 +3282,9 @@ tbody tr:hover {
   border-color: var(--muted);
 }
 .review .chip.on {
-  color: #fff;
-  background: var(--red);
-  border-color: var(--red);
-}
-.review .chip.ok.on {
-  background: var(--green);
-  border-color: var(--green);
+  color: #0c0d0f;
+  background: var(--text);
+  border-color: var(--text);
 }
 .review-stars {
   display: flex;

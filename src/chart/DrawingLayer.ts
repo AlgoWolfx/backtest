@@ -139,13 +139,14 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       const cd = this.countdown();
       if (cd) views.push({ coordinate: () => (this.c.priceToY(cd.price) ?? -1e6) + 20, text: () => cd.text, textColor: () => '#fff', backColor: () => cd.color });
     }
-    if (st.hideDrawings) return (this.axisViews = views);
     const spec = this.c.spec;
     const label = (p: number, bg: string) => {
       const y = this.c.priceToY(p);
       if (y == null) return;
       views.push({ coordinate: () => y, text: () => fmtPrice(p, spec), textColor: () => '#fff', backColor: () => bg });
     };
+    if (this.c.ghost?.price != null) label(this.c.ghost.price, '#1f1f1f');
+    if (st.hideDrawings) return (this.axisViews = views);
     for (const d of this.drawings(st.session)) {
       if (d.hidden) continue;
       const sel = d.id === st.selectedId || d.id === this.hoverId;
@@ -328,7 +329,30 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       if (st.ticket && this.isActive) this.drawTicket(ctx, mediaSize.width, mediaSize.height);
       else if (st.draft && this.isActive) this.drawTicket(ctx, mediaSize.width, mediaSize.height, st.draft);
       if (st.pickingStart && this.pickX != null) this.drawPickLine(ctx, mediaSize.height);
+      this.drawGhost(ctx, mediaSize.width, mediaSize.height);
     });
+  }
+
+  /** Diğer grafikteki imleç: tema artı işaretiyle aynı çizgiler. */
+  private drawGhost(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const g = this.c.ghost;
+    const t = this.c.theme;
+    if (!g || !t) return;
+    const x = Math.round(this.c.logicalToX(Math.floor(this.c.timeToLogical(g.utc))) ?? -1e6) + 0.5;
+    ctx.save();
+    ctx.strokeStyle = t.crosshair;
+    ctx.lineWidth = t.crosshairWidth;
+    ctx.setLineDash(t.crosshairStyle === 'solid' ? [] : Array(2).fill(t.crosshairWidth * (t.crosshairStyle === 'dotted' ? 1 : 2))); // kütüphanenin imleciyle aynı aralık
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    if (g.price != null) {
+      const y = Math.round(this.Y(g.price)) + 0.5;
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** Emir bileti önizlemesi: giriş (limit/stop), SL ve TP fare ile seçilirken canlı gösterilir. */

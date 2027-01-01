@@ -45,6 +45,10 @@ export const EXECUTION_MODEL = 3;
 
 /** İşlem kapanınca doldurulan değerlendirme: neden girdim, hatalarım, ders. */
 export interface TradeReview {
+  /** Gerçek hesapta bu işlemi tutar mıydım: evet / erken kapatırdım / hiç girmezdim */
+  real?: 'yes' | 'early' | 'no';
+  /** Tutmazdıysam: nerede, neden */
+  realNote?: string;
   /** Neden işleme girdim (setup / gerekçe) */
   reason: string;
   /** Seçilen hata etiketleri (bkz. core/review.ts) */
