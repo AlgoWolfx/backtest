@@ -2,7 +2,7 @@
 // Bağımlılık yok: node:sqlite + scrypt. Çerezde rastgele anahtar durur, veritabanında yalnızca SHA-256 özeti.
 
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scryptAsync = promisify(scrypt);
@@ -30,6 +30,17 @@ async function checkPassword(password, stored) {
 }
 
 const sha = (token) => createHash('sha256').update(token).digest('hex');
+
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const CODE_MS = 30_000;
+/** Doğrulama uygulamasının o 30 saniyelik dilimde gösterdiği 6 haneli kod (RFC 6238). */
+export function appCode(secret, step = Math.floor(Date.now() / CODE_MS)) {
+  const bits = [...secret].map((c) => BASE32.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const mac = createHmac('sha1', Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))).update(counter).digest();
+  return String((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
 
 /** Anahtar başına, pencere içinde en fazla `max` deneme. Bellekte tutulur (tek süreç). */
 export function limiter(max, windowMs) {
@@ -67,7 +78,8 @@ export function openAccounts(file) {
     CREATE TABLE IF NOT EXISTS logins (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS templates (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user_id, key));
     CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, at INTEGER NOT NULL, text TEXT NOT NULL, browser TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS admins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS admin (id INTEGER PRIMARY KEY CHECK (id = 1), password TEXT NOT NULL, secret TEXT NOT NULL, last_step INTEGER NOT NULL DEFAULT 0);
+    DROP TABLE IF EXISTS admins; -- eskiden yetki üye hesabındaydı
   `);
   db.prepare('DELETE FROM logins WHERE expires < ?').run(Date.now());
   const q = {
@@ -84,9 +96,10 @@ export function openAccounts(file) {
     delLogins: db.prepare('DELETE FROM logins WHERE user_id = ?'),
     delOtherLogins: db.prepare('DELETE FROM logins WHERE user_id = ? AND token <> ?'),
     countLogins: db.prepare('SELECT COUNT(*) AS n FROM logins WHERE user_id = ? AND expires > ?'),
-    admin: db.prepare('SELECT 1 FROM admins WHERE user_id = ?'),
-    addAdmin: db.prepare('INSERT OR IGNORE INTO admins (user_id) VALUES (?)'),
-    delAdmin: db.prepare('DELETE FROM admins WHERE user_id = ?'),
+    admin: db.prepare('SELECT password, secret, last_step AS lastStep FROM admin'),
+    setAdmin: db.prepare('INSERT OR REPLACE INTO admin (id, password, secret) VALUES (1, ?, ?)'),
+    delAdmin: db.prepare('DELETE FROM admin'),
+    useCode: db.prepare('UPDATE admin SET last_step = ? WHERE last_step < ?'),
     members: db.prepare('SELECT u.id, u.email, u.created_at AS createdAt, MAX(l.expires) AS expires FROM users u LEFT JOIN logins l ON l.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC'),
     templates: db.prepare('SELECT key, value FROM templates WHERE user_id = ?'),
     addFeedback: db.prepare('INSERT INTO feedback (user_id, at, text, browser) VALUES (?, ?, ?, ?)'),
@@ -149,9 +162,24 @@ export function openAccounts(file) {
       if (row.expires < now + LOGIN_MS - DAY) q.touch.run(now + LOGIN_MS, sha(token));
       return { id: row.id, email: row.email };
     },
-    /** Yetki hesaba bağlıdır (server/make-admin.mjs verir), hesap silinince düşer. */
-    isAdmin: (userId) => !!q.admin.get(userId),
-    setAdmin: (userId, on) => (on ? q.addAdmin : q.delAdmin).run(userId),
+    // Yönetim girişi üyelikten ayrıdır: kendi parolası ve telefondaki uygulamanın kodu (server/make-admin.mjs).
+    hasAdmin: () => !!q.admin.get(),
+    async createAdmin() {
+      const password = randomBytes(15).toString('base64url');
+      const secret = Array.from(randomBytes(32), (b) => BASE32[b & 31]).join('');
+      q.setAdmin.run(await hashPassword(password), secret);
+      return { password, secret };
+    },
+    removeAdmin: () => q.delAdmin.run(),
+    /** İkisi de doğruysa bir önceki girişin zamanını döner (ilk girişte 0). Hangisinin yanlış olduğu söylenmez, kod bir kez geçer. */
+    async adminLogin(password, code) {
+      const admin = q.admin.get();
+      const ok = await checkPassword(typeof password === 'string' ? password.slice(0, 200) : '', admin.password);
+      const now = Math.floor(Date.now() / CODE_MS);
+      const step = [now, now - 1, now + 1].find((s) => appCode(admin.secret, s) === String(code).replace(/\s/g, ''));
+      if (!ok || step == null || !q.useCode.run(step, step).changes) throw new HttpError(403, 'Parola veya kod yanlış. Her kod bir kez geçer, olmadıysa yenisini bekle.');
+      return admin.lastStep * CODE_MS;
+    },
     /** Üyeler, yeniden eskiye. lastLogin bir gün hassasiyetindedir (bkz. userFor); çıkış yapanda null. */
     members: () => q.members.all().map(({ expires, ...u }) => ({ ...u, lastLogin: expires && expires - LOGIN_MS })),
     addFeedback(userId, textRaw, browser) {

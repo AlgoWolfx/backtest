@@ -16,7 +16,6 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="/site/site.css" />
-    <script type="module" src="/site/me.ts"></script>
     <script type="module" src="/site/admin.ts"></script>
   </head>
   <body class="admin">
@@ -28,15 +27,18 @@
           </svg>
           GXREPLAY
         </a>
-        <a class="button" href="/panel">Paneli aç</a>
       </header>
       <main>
-        <h1>Üyeler</h1>
+        <h1>Yönetim girişi</h1>
         <form>
           <div class="field">
-            <label for="password">Parolan</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" aria-describedby="why" />
-            <small id="why">Üyelerin bilgileri için her açılışta sorulur.</small>
+            <label for="password">Yönetici parolası</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+          </div>
+          <div class="field">
+            <label for="code">Uygulamadaki kod</label>
+            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7" pattern="\d{3} ?\d{3}" title="6 haneli kod" aria-describedby="why" />
+            <small id="why">Telefonundaki doğrulama uygulamasında yazan 6 hane. Üye hesabının parolası burada geçmez.</small>
           </div>
           <p class="form-message" role="alert"></p>
           <button class="button" type="submit">Listeyi aç</button>

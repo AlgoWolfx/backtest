@@ -9,6 +9,13 @@ services:
       - ./bars:/bars:ro # npm run pack çıktısı
     networks: [proxy]
     mem_limit: 512m
+    # Uygulama yalnızca /data'ya yazar; gerisi salt okunur, ek yetki yok, işlemciyi ve süreç sayısını tüketemez
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 100
+    cpus: 1.5
     logging:
       options: { max-size: 10m, max-file: '3' }
     labels:
